@@ -25,7 +25,7 @@ adb shell am instrument -w -r -e class "$PKG.DemoVideo" $RUNNER | tee "$OUT/demo
 mkdir -p "$OUT/clips"
 adb pull /sdcard/Download/rentnest-demo/. "$OUT/clips/" || true
 python3 scripts/stitch.py "$OUT/clips" "$OUT/RentNest-demo.mp4" || echo "WARN: stitching failed"
-rm -rf "$OUT/clips"
+cp "$OUT/clips/scenes.txt" "$OUT/clips/FAIL.png" "$OUT/" 2>/dev/null; rm -rf "$OUT/clips"
 
 mkdir -p "$OUT/shots"
 adb pull /sdcard/Android/data/$PKG/files/shots/. "$OUT/shots/" || true
