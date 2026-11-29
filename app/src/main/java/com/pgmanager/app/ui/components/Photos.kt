@@ -3,13 +3,7 @@ package com.pgmanager.app.ui.components
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,8 +94,8 @@ fun PhotosEditor(photos: List<String>, onChange: (List<String>) -> Unit, label: 
 
 /** Viewer side: swipeable photos with a page counter; tap to see full screen. */
 @Composable
-fun PhotoGallery(photos: List<String>, height: Dp = 220.dp, modifier: Modifier = Modifier, corner: Dp = 20.dp, art: Art = Art.BUILDING) {
-    if (photos.isEmpty()) { PlaceholderArt(art, modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(corner))); return }
+fun PhotoGallery(photos: List<String>, height: Dp = 220.dp, modifier: Modifier = Modifier, corner: Dp = 20.dp) {
+    if (photos.isEmpty()) return
     val pager = rememberPagerState { photos.size }
     var full by remember { mutableStateOf<Int?>(null) }
     Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(corner)).testTag("gallery")) {
@@ -127,70 +121,9 @@ fun PhotoGallery(photos: List<String>, height: Dp = 220.dp, modifier: Modifier =
     }
 }
 
-enum class Art { BUILDING, SINGLE, SHARED }
-
-/** The first photo, or an illustration when the owner hasn't added any. */
+/** The first photo, or nothing when the owner hasn't added any. */
 @Composable
-fun CoverPhoto(photos: List<String>, modifier: Modifier = Modifier, art: Art = Art.BUILDING) {
-    val first = photos.firstOrNull()
-    if (first != null) PathImage(first, modifier) else PlaceholderArt(art, modifier)
+fun CoverPhoto(photos: List<String>, modifier: Modifier = Modifier) {
+    val first = photos.firstOrNull() ?: return
+    PathImage(first, modifier)
 }
-
-/**
- * Flat illustrations in the app's palette: a PG building, or a room with one or more beds.
- * Drawn in code so they're crisp at any size and need no image files.
- */
-@Composable
-fun PlaceholderArt(art: Art, modifier: Modifier = Modifier, caption: String? = "Photos coming soon") {
-    val sage = Color(0xFF3D6B5A); val sageSoft = Color(0xFFDDE8E1); val sand = Color(0xFFF3EFE4)
-    val wood = Color(0xFFC9A27A); val woodDark = Color(0xFFA7825C); val window = Color(0xFFF7E7B8); val sky = Color(0xFFCFE3EE)
-    Box(modifier.background(if (art == Art.BUILDING) sageSoft else sand).semantics { contentDescription = if (art == Art.BUILDING) "PG illustration" else "Room illustration" }) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width; val h = size.height
-            if (art == Art.BUILDING) {
-                // ground, tree, building with windows and a door
-                drawRect(Color(0xFFC9DACF), Offset(0f, h * 0.82f), Size(w, h * 0.18f))
-                val bw = minOf(w * 0.42f, h * 0.9f); val bx = w / 2 - bw / 2; val by = h * 0.22f; val bh = h * 0.6f
-                drawRect(sage, Offset(bx, by), Size(bw, bh))
-                drawRect(Color(0xFF2C5244), Offset(bx - bw * 0.04f, by - h * 0.05f), Size(bw * 1.08f, h * 0.06f))
-                val cols = 3; val rows = 3; val gx = bw * 0.12f; val cw = (bw - gx * (cols + 1)) / cols; val ch = bh * 0.14f
-                for (r in 0 until rows) for (c in 0 until cols) {
-                    drawRect(window, Offset(bx + gx + c * (cw + gx), by + bh * 0.1f + r * (ch + bh * 0.08f)), Size(cw, ch))
-                }
-                drawRect(sand, Offset(w / 2 - bw * 0.1f, by + bh * 0.72f), Size(bw * 0.2f, bh * 0.28f))
-                val tx = bx - bw * 0.28f
-                drawRect(woodDark, Offset(tx - w * 0.006f, h * 0.6f), Size(w * 0.012f, h * 0.22f))
-                drawCircle(Color(0xFF6E9C84), radius = h * 0.12f, center = Offset(tx, h * 0.55f))
-                val tx2 = bx + bw * 1.28f
-                drawRect(woodDark, Offset(tx2 - w * 0.006f, h * 0.65f), Size(w * 0.012f, h * 0.17f))
-                drawCircle(Color(0xFF8DB59F), radius = h * 0.09f, center = Offset(tx2, h * 0.62f))
-            } else {
-                // wall window, floor, bed(s) with pillow and blanket
-                drawRect(Color(0xFFE7DFCC), Offset(0f, h * 0.78f), Size(w, h * 0.22f))
-                val ww = w * 0.2f
-                drawRect(Color.White, Offset(w * 0.4f - 4, h * 0.12f - 4), Size(ww + 8, h * 0.3f + 8))
-                drawRect(sky, Offset(w * 0.4f, h * 0.12f), Size(ww, h * 0.3f))
-                drawLine(Color.White, Offset(w * 0.4f + ww / 2, h * 0.12f), Offset(w * 0.4f + ww / 2, h * 0.42f), 4f)
-                val beds = if (art == Art.SHARED) 2 else 1
-                val bedW = if (beds == 1) w * 0.46f else w * 0.36f
-                val gap = w * 0.06f
-                val start = w / 2 - (beds * bedW + (beds - 1) * gap) / 2
-                for (i in 0 until beds) {
-                    val x = start + i * (bedW + gap); val top = h * 0.5f
-                    drawRect(woodDark, Offset(x, top - h * 0.1f), Size(bedW * 0.08f, h * 0.38f))          // headboard post
-                    drawRect(wood, Offset(x, top + h * 0.1f), Size(bedW, h * 0.1f))                         // frame
-                    drawRect(Color.White, Offset(x + bedW * 0.04f, top), Size(bedW * 0.94f, h * 0.11f))    // mattress
-                    drawRoundRect(Color.White, Offset(x + bedW * 0.1f, top - h * 0.06f), Size(bedW * 0.24f, h * 0.08f), CornerRadius(12f, 12f))
-                    drawRect(sage, Offset(x + bedW * 0.4f, top - h * 0.01f), Size(bedW * 0.58f, h * 0.12f)) // blanket
-                    drawRect(woodDark, Offset(x + bedW * 0.02f, top + h * 0.2f), Size(bedW * 0.05f, h * 0.08f))
-                    drawRect(woodDark, Offset(x + bedW * 0.93f, top + h * 0.2f), Size(bedW * 0.05f, h * 0.08f))
-                }
-            }
-        }
-        if (caption != null) Text(
-            caption, color = Color(0xFF66726B), style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.75f)).padding(horizontal = 8.dp, vertical = 3.dp),
-        )
-    }
-}
-

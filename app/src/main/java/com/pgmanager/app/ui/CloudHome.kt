@@ -118,6 +118,13 @@ fun SignInErrorDialog(error: String, onDismiss: () -> Unit) {
     )
 }
 
+/** The demo always starts from its original sample data, whatever was changed last time. */
+fun startDemo(session: Session, nav: Nav) {
+    session.local.update { com.pgmanager.app.logic.Ops.demo(java.time.LocalDate.now()) }
+    session.useLocal()
+    nav.go(Screen.Welcome)
+}
+
 @Composable
 fun HomeScreen() {
     val ctx = LocalContext.current
@@ -179,7 +186,7 @@ fun HomeScreen() {
                 Text("Owners, residents and people booking a room all sign in with Google.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 Spacer(Modifier.height(4.dp))
                 HomeCard(Icons.Outlined.Search, "Browse rooms", "See PGs with free beds — no sign-in needed", Info, InfoSoft) { nav.go(Screen.Marketplace) }
-                HomeCard(Icons.Outlined.Storefront, "Try the demo", "A sample PG on this phone, offline", AmberInk, AmberSoft) { session.useLocal(); nav.go(Screen.Welcome) }
+                HomeCard(Icons.Outlined.Storefront, "Try the demo", "A sample PG on this phone, offline", AmberInk, AmberSoft) { startDemo(session, nav) }
                 signInError?.let { SignInErrorDialog(it) { signInError = null } }
             } else if (mine == null) {
                 Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -214,7 +221,7 @@ fun HomeScreen() {
                 SectionTitle("More")
                 HomeCard(Icons.Outlined.Search, "Find a room", "Browse PGs and hostels with free beds", Info, InfoSoft) { nav.go(Screen.Marketplace) }
                 HomeCard(Icons.Outlined.Add, if (mine!!.isEmpty()) "List your PG" else "Add another PG", "Manage admissions, rent and rooms", AmberInk, AmberSoft) { nav.go(Screen.CloudSetup) }
-                HomeCard(Icons.Outlined.Storefront, "Try the demo", "A sample PG on this phone, offline", AmberInk, AmberSoft) { session.useLocal(); nav.go(Screen.Welcome) }
+                HomeCard(Icons.Outlined.Storefront, "Try the demo", "A sample PG on this phone, offline", AmberInk, AmberSoft) { startDemo(session, nav) }
                 TextButton(onClick = { refresh++ }) { Text("Refresh") }
             }
         }

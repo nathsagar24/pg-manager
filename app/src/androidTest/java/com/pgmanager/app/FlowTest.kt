@@ -405,7 +405,6 @@ class FlowTest {
         // Someone looking for a room
         click("Looking for a room")
         waitText("Rooms available")
-        shot("51a-seeker-vacancies-top")
         rule.waitUntil(5000) { rule.onAllNodes(hasTestTag("gallery")).fetchSemanticsNodes().isNotEmpty() }
         shot("51-seeker-vacancies")
         click("Triple")

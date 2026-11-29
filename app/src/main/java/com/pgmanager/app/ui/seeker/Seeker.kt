@@ -105,7 +105,7 @@ fun VacanciesScreen(d: AppData) {
         if (hasBookings) TextButton(onClick = { nav.go(Screen.MyBookings) }) { Text("My bookings") }
     }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { com.pgmanager.app.ui.components.PhotoGallery(p.photos, 200.dp) }
+            if (p.photos.isNotEmpty()) item { com.pgmanager.app.ui.components.PhotoGallery(p.photos, 200.dp) }
             item {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand).padding(18.dp)) {
                     Column {
@@ -141,7 +141,7 @@ fun RoomDetailScreen(d: AppData, id: String) {
     val free = d.freeBeds(room)
     AppScaffold("Room ${room.number}", "${room.type.label} • ${p.name}", onBack = { nav.back() }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            com.pgmanager.app.ui.components.PhotoGallery(room.photos, 240.dp, art = com.pgmanager.app.ui.components.roomArt(room))
+            com.pgmanager.app.ui.components.PhotoGallery(room.photos, 240.dp)
             Panel {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(Fmt.money(room.rent), style = MaterialTheme.typography.headlineMedium)

@@ -20,6 +20,13 @@ for t in fullLifecycle demoTour; do
   if grep -q "^OK (" "$OUT/$t.txt"; then echo "PASS: $t"; else echo "FAIL: $t"; fail=1; fi
 done
 
+echo "=== Filming the demo video ==="
+adb shell am instrument -w -r -e class "$PKG.DemoVideo" $RUNNER | tee "$OUT/demo-video.txt"
+mkdir -p "$OUT/clips"
+adb pull /sdcard/Download/rentnest-demo/. "$OUT/clips/" || true
+python3 scripts/stitch.py "$OUT/clips" "$OUT/RentNest-demo.mp4" || echo "WARN: stitching failed"
+rm -rf "$OUT/clips"
+
 mkdir -p "$OUT/shots"
 adb pull /sdcard/Android/data/$PKG/files/shots/. "$OUT/shots/" || true
 adb logcat -d > "$OUT/logcat.txt"

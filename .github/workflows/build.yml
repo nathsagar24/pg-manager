@@ -52,6 +52,7 @@ jobs:
         env:
           PGM_KEYSTORE_PASSWORD: ${{ secrets.PGM_KEYSTORE_PASSWORD }}
         run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
           T="testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease"
           ./gradlew --no-daemon $T || (sleep 20 && ./gradlew --no-daemon $T)
 
@@ -97,4 +98,6 @@ jobs:
         run: |
           TAG="v1.0.${{ github.run_number }}"
           cp app/build/outputs/apk/release/app-release.apk RentNest.apk
-          gh release create "$TAG" RentNest.apk --title "RentNest $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
+          FILES="RentNest.apk"
+          [ -f e2e-out/RentNest-demo.mp4 ] && cp e2e-out/RentNest-demo.mp4 . && FILES="$FILES RentNest-demo.mp4"
+          gh release create "$TAG" $FILES --title "RentNest $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
