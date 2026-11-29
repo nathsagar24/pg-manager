@@ -111,7 +111,7 @@ class FlowTest {
     }
 
     private fun click(text: String) {
-        waitText(text)
+        rule.waitUntil(8000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithText(text).onFirst().tryScroll().performClick()
         rule.waitForIdle()
     }
@@ -377,7 +377,7 @@ class FlowTest {
         shot("51-seeker-vacancies")
         click("Triple")
         click("Double")
-        lazyTo("Room ")
+        waitText("Double • 2 beds")
         rule.onAllNodesWithText("Double • 2 beds", substring = true).onFirst().performClick()
         waitText("Request to book")
         shot("52-seeker-room-detail")

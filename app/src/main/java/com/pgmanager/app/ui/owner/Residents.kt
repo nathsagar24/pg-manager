@@ -121,8 +121,8 @@ fun ResidentDetailScreen(d: AppData, id: String) {
                     KeyValue("Deposit held", Fmt.money(bal.depositHeld))
                     if (bal.depositDue > 0) KeyValue("Deposit still to pay", Fmt.money(bal.depositDue), valueColor = Bad)
                     if (current) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton("Record payment", { pay = true }, Modifier.weight(1f), Icons.Outlined.Payments)
-                        SecondaryButton("Add charge", { charge = true }, Modifier.weight(1f), Icons.Outlined.Add)
+                        SecondaryButton("Record payment", { pay = true }, Modifier.weight(1f))
+                        SecondaryButton("Add charge", { charge = true }, Modifier.weight(1f))
                     }
                 }
             }
