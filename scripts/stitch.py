@@ -18,7 +18,7 @@ for i, (name, title) in enumerate(scenes, 1):
     vf = (
         "scale=720:-2,"
         "drawbox=x=0:y=ih-110:w=iw:h=110:color=0x1F2A25@0.82:t=fill,"
-        f"drawtext={fontopt}textfile={tf}:fontcolor=white:fontsize=30:x=(w-text_w)/2:y=h-72"
+        f"drawtext={fontopt}textfile={tf}:fontcolor=white:fontsize=28:x=(w-text_w)/2:y=h-72"
     )
     part = os.path.join(tmp, f"p{name}.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", clip, "-vf", vf, "-r", "30", "-an",

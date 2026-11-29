@@ -21,6 +21,11 @@ for t in fullLifecycle demoTour; do
 done
 
 echo "=== Filming the demo video ==="
+# Keep system pop-ups out of the film: the emulator's launcher often hangs ("isn't responding") on CI.
+adb shell settings put global hide_error_dialogs 1
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+sleep 3
 adb shell am instrument -w -r -e class "$PKG.DemoVideo" $RUNNER | tee "$OUT/demo-video.txt"
 mkdir -p "$OUT/clips"
 adb pull /sdcard/Download/rentnest-demo/. "$OUT/clips/" || true

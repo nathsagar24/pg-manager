@@ -195,11 +195,11 @@ class DemoVideo {
             pause(1500)
             tap("Explore with demo data", 1800)
         }
-        scene("Owner: dashboard") {
+        scene("Owner dashboard") {
             tap("Owner / Manager"); type("PIN", "1234"); tap("Continue", 1800)
             browse(3)
         }
-        scene("Owner: residents, ledger and documents") {
+        scene("Residents and ledger") {
             tapTag("tab:Residents", 1500)
             tap("Karan Mehta", 1800)
             browse(1)
@@ -207,12 +207,12 @@ class DemoVideo {
             tap("Documents", 1200)
             tapDesc("Back")
         }
-        scene("Owner: confirm a payment the resident reported") {
+        scene("Confirm a payment") {
             tapTag("tab:Money", 1500)
             tap("Confirm received", 1500)
             browse(1)
         }
-        scene("Owner: rooms, vacancies and photos") {
+        scene("Rooms and photos") {
             tapTag("tab:Rooms", 1500)
             browse(1)
             tap("102", 1500)
@@ -220,7 +220,7 @@ class DemoVideo {
             addPhoto()
             tap("Save room", 1500)
         }
-        scene("Booking request → new admission") {
+        scene("Booking → admission") {
             tapTag("tab:Home", 1200)
             tap("1 new booking request", 1500)
             tap("Approve", 1500)
@@ -249,7 +249,7 @@ class DemoVideo {
             tapDesc("Back")   // to booking requests
             tapDesc("Back")   // to the dashboard
         }
-        scene("Owner: complaints") {
+        scene("Complaints") {
             tapTag("tab:Issues", 1500)
             tap("AC not cooling", 1500)
             tap("In progress", 800)
@@ -257,7 +257,7 @@ class DemoVideo {
             tapDesc("Send", 1500)
             tapDesc("Back")
         }
-        scene("Checkout with deposit settlement") {
+        scene("Checkout and deposit") {
             tapTag("tab:Home", 1200)
             lazyTo("Priya")
             tap("Checkout", 1800)
@@ -271,7 +271,7 @@ class DemoVideo {
             pause(1500)   // back on the dashboard
             tapDesc("Sign out")
         }
-        scene("Resident: pay rent by scanning the QR") {
+        scene("Resident pays by QR") {
             tap("Resident"); type("Mobile number", "9876500033"); tap("Continue", 1800)
             pause(1500)
             tapTag("payrent", 2500)
@@ -280,7 +280,7 @@ class DemoVideo {
             tap("Submit", 2000)
             tapTag("tab:Payments", 1500); browse(1)
         }
-        scene("Resident: raise a complaint and give notice") {
+        scene("Resident complaint") {
             tapTag("tab:Complaints", 1200)
             tapTag("fab", 1200)
             tap("Wi-Fi", 600)
@@ -292,7 +292,7 @@ class DemoVideo {
             pause(1200)
             tapDesc("Sign out")
         }
-        scene("Finding and booking a room") {
+        scene("Find and book a room") {
             tap("Looking for a room", 1800)
             browse(1)
             tap("Double", 1200)
