@@ -132,11 +132,11 @@ fun OwnerHome(data: AppData) {
             when (tab) {
                 0, 1 -> ExtendedFloatingActionButton(
                     onClick = { nav.go(Screen.Admission()) }, icon = { Icon(Icons.Outlined.PersonAdd, null) }, text = { Text("New admission") },
-                    containerColor = Brand, contentColor = Color.White,
+                    containerColor = Brand, contentColor = Color.White, modifier = Modifier.testTag("fab"),
                 )
                 2 -> ExtendedFloatingActionButton(
                     onClick = { nav.go(Screen.RoomEdit()) }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("Add room") },
-                    containerColor = Brand, contentColor = Color.White,
+                    containerColor = Brand, contentColor = Color.White, modifier = Modifier.testTag("fab"),
                 )
                 else -> {}
             }

@@ -18,6 +18,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -111,7 +113,8 @@ class FlowTest {
     }
 
     private fun click(text: String) {
-        rule.waitUntil(8000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        try { rule.waitUntil(8000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() } }
+        catch (e: Throwable) { shot("FAIL-" + text.filter { it.isLetterOrDigit() }); rule.onRoot().printToLog("FAILTREE"); throw e }
         rule.onAllNodesWithText(text).onFirst().tryScroll().performClick()
         rule.waitForIdle()
     }
@@ -177,7 +180,7 @@ class FlowTest {
 
         // Add a room
         clickTag("tab:Rooms")
-        click("Add room")
+        clickTag("fab")
         type("Room number", "G1")
         type("Floor", "Ground")
         type("Rent per bed / month", "6500")
@@ -189,7 +192,7 @@ class FlowTest {
 
         // Admission, step by step
         clickTag("tab:Home")
-        click("New admission")
+        clickTag("fab")
         type("Full name", "Rahul Verma")
         type("Phone no", "9876512345")
         type("Father / Guardian name", "Suresh Verma")
