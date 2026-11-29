@@ -31,6 +31,15 @@ object Defaults {
 
 @Serializable
 data class Property(
+    val id: String = "",
+    val ownerUid: String = "",
+    val ownerEmail: String = "",
+    /** Shown to people looking for a room (marketplace). */
+    val listed: Boolean = true,
+    /** Kept up to date by the owner's app so the marketplace can show them without reading residents. */
+    val freeBeds: Int = 0,
+    val minRent: Long = 0,
+    val regCounter: Int = 0,
     val name: String = "",
     val address: String = "",
     val city: String = "",
@@ -66,6 +75,8 @@ data class Room(
     val listed: Boolean = true,
     val description: String = "",
     val gender: String = "Any",
+    /** Free beds as last published by the owner (what residents and room seekers see). */
+    val freePublic: Int = 0,
 )
 
 @Serializable
@@ -190,6 +201,7 @@ data class Booking(
     val status: BookingStatus = BookingStatus.PENDING,
     val createdAt: String,
     val ownerNote: String = "",
+    val seekerUid: String = "",
 )
 
 @Serializable
@@ -230,7 +242,8 @@ data class AppData(
     val grievances: List<Grievance> = emptyList(),
     val bookings: List<Booking> = emptyList(),
     val checkouts: List<CheckoutRecord> = emptyList(),
-    val regCounter: Int = 0,
+    /** True when this copy holds only part of the property's data (a resident's or room seeker's view). */
+    val partial: Boolean = false,
 ) {
     fun room(id: String?) = rooms.firstOrNull { it.id == id }
     fun resident(id: String?) = residents.firstOrNull { it.id == id }
@@ -238,7 +251,23 @@ data class AppData(
     val currentResidents get() = residents.filter { it.status != ResidentStatus.CHECKED_OUT }
     fun occupants(roomId: String) = currentResidents.filter { it.roomId == roomId }
     fun reservedBeds(roomId: String) = bookings.count { it.roomId == roomId && it.status == BookingStatus.APPROVED }
-    fun freeBeds(room: Room) = (room.beds - occupants(room.id).size - reservedBeds(room.id)).coerceAtLeast(0)
+    fun freeBeds(room: Room) =
+        if (partial) room.freePublic.coerceAtLeast(0)
+        else (room.beds - occupants(room.id).size - reservedBeds(room.id)).coerceAtLeast(0)
+
+    /** Copies the derived public numbers (free beds, cheapest rent) into rooms and property. */
+    fun withPublicFields(): AppData {
+        if (partial || property == null) return this
+        val rs = rooms.map { it.copy(freePublic = freeBeds(it)) }
+        val listedFree = rs.filter { it.listed }
+        return copy(
+            rooms = rs,
+            property = property.copy(
+                freeBeds = listedFree.sumOf { it.freePublic },
+                minRent = listedFree.filter { it.freePublic > 0 }.minOfOrNull { it.rent } ?: rs.minOfOrNull { it.rent } ?: 0,
+            ),
+        )
+    }
     /** Beds free for a new admission (an approved booking's own bed counts as free for that booking). */
     fun freeBedsForAdmission(room: Room, bookingId: String?) =
         freeBeds(room) + if (bookings.any { it.id == bookingId && it.roomId == room.id && it.status == BookingStatus.APPROVED }) 1 else 0

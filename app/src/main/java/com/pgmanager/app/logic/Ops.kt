@@ -52,7 +52,7 @@ object Ops {
         val p = d.property ?: error("Set up the property first")
         val room = d.room(draft.roomId) ?: error("Choose a room")
         require(d.freeBedsForAdmission(room, draft.bookingId) > 0) { "Room ${room.number} has no free bed" }
-        val n = d.regCounter + 1
+        val n = p.regCounter + 1
         val r = draft.copy(
             regNo = "${p.regPrefix}-${today.year}-${n.toString().padStart(4, '0')}",
             regDate = today.toString(),
@@ -73,7 +73,7 @@ object Ops {
         val bookings = d.bookings.map { if (it.id == r.bookingId) it.copy(status = BookingStatus.ADMITTED) else it }
         val ledger = d.ledger + entries
         val rent = Billing.generate(r, p, ledger, today)
-        val out = d.copy(residents = d.residents + r, ledger = ledger + rent, regCounter = n, bookings = bookings)
+        val out = d.copy(property = p.copy(regCounter = n), residents = d.residents + r, ledger = ledger + rent, bookings = bookings)
         return out to r
     }
 

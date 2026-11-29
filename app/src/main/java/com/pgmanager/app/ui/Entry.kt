@@ -127,7 +127,7 @@ private fun RoleCard(icon: ImageVector, title: String, text: String, tint: Color
 
 /** The property form, used for first-time setup and later in Settings. */
 @Composable
-fun PropertyForm(initial: Property, saveLabel: String, onSave: (Property) -> Unit) {
+fun PropertyForm(initial: Property, saveLabel: String, cloud: Boolean = false, onSave: (Property) -> Unit) {
     val ctx = LocalContext.current
     var name by remember { mutableStateOf(initial.name) }
     var address by remember { mutableStateOf(initial.address) }
@@ -143,6 +143,7 @@ fun PropertyForm(initial: Property, saveLabel: String, onSave: (Property) -> Uni
     var prefix by remember { mutableStateOf(initial.regPrefix) }
     var pin by remember { mutableStateOf(initial.ownerPin) }
     var rules by remember { mutableStateOf(initial.rules) }
+    var listed by remember { mutableStateOf(initial.listed) }
     var newRule by remember { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }
 
@@ -165,10 +166,19 @@ fun PropertyForm(initial: Property, saveLabel: String, onSave: (Property) -> Uni
             Input(notice, { notice = it.filter(Char::isDigit).take(3) }, "Notice (days)", Modifier.weight(1f), KeyboardType.Number)
             Input(lockIn, { lockIn = it.filter(Char::isDigit).take(2) }, "Lock-in (months)", Modifier.weight(1f), KeyboardType.Number)
         }
-        SectionTitle("Access")
+        SectionTitle(if (cloud) "Registration & listing" else "Access")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Input(prefix, { prefix = it.uppercase().filter(Char::isLetterOrDigit).take(4) }, "Reg. no. prefix", Modifier.weight(1f))
-            Input(pin, { pin = it.filter(Char::isDigit).take(4) }, "Owner PIN", Modifier.weight(1f), KeyboardType.NumberPassword, error = err(pin.length != 4, "4 digits"))
+            if (!cloud) Input(pin, { pin = it.filter(Char::isDigit).take(4) }, "Owner PIN", Modifier.weight(1f), KeyboardType.NumberPassword, error = err(pin.length != 4, "4 digits"))
+        }
+        if (cloud) Panel(padding = 12.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Show my PG to people looking for rooms", style = MaterialTheme.typography.titleSmall)
+                    Text("Rooms with free beds appear in “Find a room”", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                androidx.compose.material3.Switch(listed, { listed = it })
+            }
         }
         SectionTitle("Rules & regulations")
         Text("Residents agree to these when they sign the admission form.", color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -188,14 +198,14 @@ fun PropertyForm(initial: Property, saveLabel: String, onSave: (Property) -> Uni
         Spacer(Modifier.height(8.dp))
         PrimaryButton(saveLabel, onClick = {
             tried = true
-            val ok = name.isNotBlank() && address.isNotBlank() && Validate.phone(phone) && Validate.email(email) && Validate.upi(upi) && pin.length == 4
+            val ok = name.isNotBlank() && address.isNotBlank() && Validate.phone(phone) && Validate.email(email) && Validate.upi(upi) && (cloud || pin.length == 4)
             if (!ok) { ctx.toast("Please fix the highlighted fields"); return@PrimaryButton }
             onSave(
                 initial.copy(
                     name = name.trim(), address = address.trim(), city = city.trim(), phone = Validate.normalizePhone(phone), email = email.trim(),
                     upiId = upi.trim(), upiName = upiName.trim().ifBlank { name.trim() }, rentDueDay = (dueDay.toIntOrNull() ?: 7).coerceIn(1, 28),
                     lateFee = lateFee.toLongOrNull() ?: 0, noticeDays = notice.toIntOrNull() ?: 30, lockInMonths = lockIn.toIntOrNull() ?: 0,
-                    regPrefix = prefix.ifBlank { "PG" }, ownerPin = pin, rules = rules,
+                    regPrefix = prefix.ifBlank { "PG" }, ownerPin = pin, rules = rules, listed = listed,
                 )
             )
         })

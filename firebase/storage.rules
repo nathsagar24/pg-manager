@@ -1,0 +1,23 @@
+rules_version = '2';
+// PG Manager — Storage rules. Resident documents (photo, ID proof, signatures) are readable only by the
+// PG's owner and that resident; complaint photos by the owner and the resident who raised it.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function prop(pid) { return firestore.get(/databases/(default)/documents/properties/$(pid)).data; }
+    function isOwner(pid) { return request.auth != null && prop(pid).ownerUid == request.auth.uid; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function image() { return request.resource.size < 10 * 1024 * 1024 && request.resource.contentType.matches('image/.*'); }
+
+    match /properties/{pid}/residents/{rid}/{file} {
+      allow read: if isOwner(pid) || (request.auth != null
+        && firestore.get(/databases/(default)/documents/properties/$(pid)/residents/$(rid)).data.email == myEmail());
+      allow write: if isOwner(pid) && (request.resource == null || image());
+    }
+    match /properties/{pid}/grievances/{gid}/{file} {
+      allow read: if isOwner(pid) || (request.auth != null
+        && firestore.get(/databases/(default)/documents/properties/$(pid)/grievances/$(gid)).data.residentEmail == myEmail());
+      allow write: if (request.resource == null || image()) && (isOwner(pid) || (request.auth != null
+        && firestore.get(/databases/(default)/documents/properties/$(pid)/grievances/$(gid)).data.residentEmail == myEmail()));
+    }
+  }
+}

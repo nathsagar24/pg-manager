@@ -5,6 +5,30 @@ on:
   workflow_dispatch:
 
 jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Security rules tests (Firestore + Storage emulators)
+        working-directory: firebase
+        run: |
+          (cd test && npm install --no-audit --no-fund)
+          npx --yes firebase-tools@13 emulators:exec --project demo-pgmanager --only firestore,storage "cd test && npm test" 2>&1 | tee rules-tests.txt
+          grep -q "# fail 0" rules-tests.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rules-tests
+          path: firebase/rules-tests.txt
+
   build:
     runs-on: ubuntu-latest
     permissions:
@@ -18,7 +42,15 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Signing key
+        env:
+          KS: ${{ secrets.PGM_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/pgmanager.jks"; echo "PGM_KEYSTORE=$RUNNER_TEMP/pgmanager.jks" >> "$GITHUB_ENV"; echo "Using the fixed signing key"; else echo "::warning::PGM_KEYSTORE_B64 secret not set - builds use a throwaway debug key, so Google sign-in won't work"; fi
+
       - name: Build and unit tests
+        env:
+          PGM_KEYSTORE_PASSWORD: ${{ secrets.PGM_KEYSTORE_PASSWORD }}
         run: |
           T="testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease"
           ./gradlew --no-daemon $T || (sleep 20 && ./gradlew --no-daemon $T)

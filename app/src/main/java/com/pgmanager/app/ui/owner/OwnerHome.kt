@@ -130,7 +130,7 @@ fun OwnerHome(data: AppData) {
         subtitle = if (tab == 0) "Owner dashboard" else p.name,
         actions = {
             IconButton(onClick = { nav.go(Screen.Settings) }) { Icon(Icons.Outlined.Settings, "Settings") }
-            IconButton(onClick = { nav.reset(Screen.Welcome) }) { Icon(Icons.AutoMirrored.Outlined.Logout, "Sign out") }
+            IconButton(onClick = { nav.home() }) { Icon(Icons.AutoMirrored.Outlined.Logout, "Sign out") }
         },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
@@ -464,10 +464,10 @@ fun SettingsScreen(data: AppData) {
     var erase by remember { mutableStateOf(false) }
     val p = data.property ?: return
     AppScaffold("Settings", p.name, onBack = { nav.back() }, actions = {
-        TextButton(onClick = { erase = true }) { Text("Erase data", color = Bad) }
+        if (!store.isCloud) TextButton(onClick = { erase = true }) { Text("Erase data", color = Bad) }
     }) { pad ->
         Column(Modifier.padding(pad)) {
-            PropertyForm(p, "Save changes") { np ->
+            PropertyForm(p, "Save changes", cloud = store.isCloud) { np ->
                 store.update { it.copy(property = np) }
                 nav.back()
             }
@@ -475,6 +475,6 @@ fun SettingsScreen(data: AppData) {
     }
     if (erase) ConfirmDialog(
         "Erase all data?", "This deletes the property, rooms, residents, payments and complaints from this phone. It can't be undone.",
-        "Erase", onConfirm = { store.reset(); nav.reset(Screen.Welcome) }, onDismiss = { erase = false },
+        "Erase", onConfirm = { store.reset(); nav.home() }, onDismiss = { erase = false },
     )
 }

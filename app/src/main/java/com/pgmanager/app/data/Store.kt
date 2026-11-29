@@ -7,13 +7,25 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
- * Local, on-device store. Everything lives in one JSON file; documents and signatures are image files
- * next to it. Kept behind this small class so a cloud backend can replace it later.
+ * Where the screens read and change data. The UI only sees [data] and [update]; a store decides where
+ * the data lives: [LocalStore] (one JSON file on the phone — demo/offline) or the Firebase-backed
+ * store in the cloud package.
  */
-class Store(private val file: File) {
+abstract class Store {
+    abstract val data: StateFlow<AppData>
+    /** False until the first copy of the data has arrived (cloud stores). */
+    open val ready: StateFlow<Boolean> = MutableStateFlow(true)
+    /** Applies a change. Throws IllegalArgumentException/IllegalStateException if it's not allowed. */
+    abstract fun update(change: (AppData) -> AppData)
+    open fun reset() {}
+    open fun close() {}
+    open val isCloud: Boolean get() = false
+}
+
+class LocalStore(private val file: File) : Store() {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val state = MutableStateFlow(load())
-    val data: StateFlow<AppData> = state
+    override val data: StateFlow<AppData> = state
 
     private fun load(): AppData = try {
         if (file.exists()) json.decodeFromString(AppData.serializer(), file.readText()) else AppData()
@@ -23,7 +35,7 @@ class Store(private val file: File) {
     }
 
     @Synchronized
-    fun update(change: (AppData) -> AppData) {
+    override fun update(change: (AppData) -> AppData) {
         val next = change(state.value)
         if (next == state.value) return
         val tmp = File(file.parentFile, file.name + ".tmp")
@@ -32,13 +44,14 @@ class Store(private val file: File) {
         state.value = next
     }
 
-    fun reset() = update { AppData() }
+    override fun reset() = update { AppData() }
 }
 
 object Repo {
-    @Volatile private var store: Store? = null
+    @Volatile private var store: LocalStore? = null
 
-    fun get(context: Context): Store = store ?: synchronized(this) {
-        store ?: Store(File(context.applicationContext.filesDir, "pgmanager.json")).also { store = it }
+    /** The on-device store (demo / offline mode). */
+    fun get(context: Context): LocalStore = store ?: synchronized(this) {
+        store ?: LocalStore(File(context.applicationContext.filesDir, "pgmanager.json")).also { store = it }
     }
 }

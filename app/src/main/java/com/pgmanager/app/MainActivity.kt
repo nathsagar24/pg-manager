@@ -10,6 +10,7 @@ import com.pgmanager.app.ui.theme.AppTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.pgmanager.app.cloud.Cloud.appContext = applicationContext
         enableEdgeToEdge()
         setContent { AppTheme { App() } }
     }

@@ -1,0 +1,86 @@
+rules_version = '2';
+// PG Manager — Firestore security rules.
+// properties/{pid}: public profile of a PG (marketplace). Its owner has full access to everything under it.
+// Residents (matched by their Google email) read their own records and may: report payments, raise and
+// comment on complaints, give or withdraw notice. Room seekers create and cancel their own booking requests.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function prop(pid) { return get(/databases/$(database)/documents/properties/$(pid)).data; }
+    function isOwner(pid) { return signedIn() && prop(pid).ownerUid == request.auth.uid; }
+    function resident(pid, rid) { return get(/databases/$(database)/documents/properties/$(pid)/residents/$(rid)).data; }
+    function isResident(pid, rid) {
+      return signedIn() && exists(/databases/$(database)/documents/properties/$(pid)/residents/$(rid))
+        && resident(pid, rid).email == myEmail();
+    }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    match /properties/{pid} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isOwner(pid) && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if isOwner(pid);
+
+      match /rooms/{id} {
+        allow read: if true;
+        allow write: if isOwner(pid);
+      }
+      match /residents/{rid} {
+        allow read: if isOwner(pid) || (signedIn() && resource.data.email == myEmail());
+        allow write: if isOwner(pid);
+        // A resident may give or withdraw notice on their own record.
+        allow update: if signedIn() && resource.data.email == myEmail()
+          && onlyChanges(['status', 'noticeDate', 'plannedExit'])
+          && request.resource.data.status in ['ACTIVE', 'NOTICE'];
+      }
+      match /ledger/{id} {
+        allow read: if isOwner(pid) || (signedIn() && resource.data.residentEmail == myEmail());
+        allow write: if isOwner(pid);
+        // A resident may record their own UPI payment (the owner can still mark it "not received").
+        allow create: if request.resource.data.residentEmail == myEmail()
+          && isResident(pid, request.resource.data.residentId)
+          && request.resource.data.kind in ['PAYMENT', 'DEPOSIT_PAID']
+          && request.resource.data.amount is number && request.resource.data.amount > 0
+          && request.resource.data.status in ['CONFIRMED', 'PENDING'];
+      }
+      match /grievances/{id} {
+        allow read: if isOwner(pid) || (signedIn() && resource.data.residentEmail == myEmail());
+        allow write: if isOwner(pid);
+        allow create: if request.resource.data.residentEmail == myEmail()
+          && isResident(pid, request.resource.data.residentId)
+          && request.resource.data.status == 'OPEN';
+        allow update: if signedIn() && resource.data.residentEmail == myEmail()
+          && onlyChanges(['updates', 'status', 'photo'])
+          && request.resource.data.status in ['OPEN', resource.data.status];
+      }
+      match /checkouts/{id} {
+        allow read: if isOwner(pid) || (signedIn() && resource.data.residentEmail == myEmail());
+        allow write: if isOwner(pid);
+      }
+      match /bookings/{id} {
+        allow read: if isOwner(pid) || (signedIn() && resource.data.seekerUid == request.auth.uid);
+        allow create: if signedIn() && request.resource.data.seekerUid == request.auth.uid
+          && request.resource.data.status == 'PENDING'
+          && exists(/databases/$(database)/documents/properties/$(pid)/rooms/$(request.resource.data.roomId));
+        allow update: if isOwner(pid)
+          || (signedIn() && resource.data.seekerUid == request.auth.uid && onlyChanges(['status']) && request.resource.data.status == 'CANCELLED');
+        allow delete: if isOwner(pid);
+      }
+    }
+
+    // How a resident finds their PG after signing in: written by the PG's owner at admission.
+    match /memberships/{email}/links/{rid} {
+      allow read: if signedIn() && email == myEmail();
+      allow create, update: if isOwner(request.resource.data.pid) && request.resource.data.rid == rid;
+      allow delete: if isOwner(resource.data.pid);
+    }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      match /bookingRefs/{bid} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+  }
+}

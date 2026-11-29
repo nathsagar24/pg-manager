@@ -17,6 +17,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 object Docs {
     fun dir(ctx: Context) = File(ctx.filesDir, "docs").apply { mkdirs() }
@@ -62,13 +63,19 @@ object Docs {
 
     fun loadBitmap(path: String?, maxSide: Int = 1200): Bitmap? {
         if (path.isNullOrBlank()) return null
-        val f = File(path)
-        if (!f.exists()) return null
+        val f = com.pgmanager.app.cloud.Cloud.localFor(path) ?: return null
         val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, b)
+        BitmapFactory.decodeFile(f.path, b)
         var s = 1
         while (b.outWidth / s > maxSide * 2 || b.outHeight / s > maxSide * 2) s *= 2
-        return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = s })
+        return BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })
+    }
+
+    /** Downloads cloud images ahead of time so PDFs (built on the main thread) can include them. */
+    fun prefetch(paths: List<String?>) {
+        val remote = paths.filter { com.pgmanager.app.cloud.Cloud.isRemote(it) }
+        if (remote.isEmpty()) return
+        com.pgmanager.app.cloud.Cloud.background.launch { remote.forEach { com.pgmanager.app.cloud.Cloud.localFor(it) } }
     }
 
     fun share(ctx: Context, f: File, mime: String, title: String) {

@@ -75,6 +75,8 @@ import com.pgmanager.app.util.Fmt
 import com.pgmanager.app.util.dial
 import com.pgmanager.app.util.toast
 import java.time.LocalDate
+import kotlinx.coroutines.launch
+import com.pgmanager.app.ui.LocalSession
 
 private fun prefs(ctx: Context) = ctx.getSharedPreferences("session", Context.MODE_PRIVATE)
 private fun seekerPhone(ctx: Context) = prefs(ctx).getString("seekerPhone", "") ?: ""
@@ -97,7 +99,8 @@ fun VacanciesScreen(d: AppData) {
             }
         }
         .sortedBy { it.rent }
-    val hasBookings = seekerPhone(ctx).isNotBlank()
+    val store = LocalStore.current
+    val hasBookings = if (store.isCloud) com.pgmanager.app.cloud.Cloud.user != null && d.bookings.isNotEmpty() else seekerPhone(ctx).isNotBlank()
     AppScaffold("Rooms available", p.name, onBack = { nav.back() }, actions = {
         if (hasBookings) TextButton(onClick = { nav.go(Screen.MyBookings) }) { Text("My bookings") }
     }) { pad ->
@@ -177,7 +180,10 @@ fun BookRoomScreen(d: AppData, roomId: String) {
     val store = LocalStore.current
     val ctx = LocalContext.current
     val room = d.room(roomId) ?: return
-    var name by remember { mutableStateOf("") }
+    val session = com.pgmanager.app.ui.LocalSession.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val cloudUser = com.pgmanager.app.cloud.Cloud.user
+    var name by remember { mutableStateOf(cloudUser?.displayName ?: "") }
     var phone by remember { mutableStateOf(seekerPhone(ctx)) }
     var email by remember { mutableStateOf("") }
     var occupation by remember { mutableStateOf("Student") }
@@ -190,17 +196,31 @@ fun BookRoomScreen(d: AppData, roomId: String) {
             Text("The owner will review your request and contact you. You'll complete the admission form with your ID when you move in.", style = MaterialTheme.typography.bodySmall, color = Muted)
             Input(name, { name = it }, "Your full name", error = if (tried && name.isBlank()) "Required" else null)
             Input(phone, { phone = it }, "Mobile number", keyboard = KeyboardType.Phone, prefix = "+91 ", error = if (tried && !Validate.phone(phone)) "Enter a valid mobile number" else null)
-            Input(email, { email = it }, "Email (optional)", keyboard = KeyboardType.Email)
+            if (!store.isCloud) Input(email, { email = it }, "Email (optional)", keyboard = KeyboardType.Email)
             Choice(listOf("Student", "Working", "Other"), occupation, { occupation = it })
             DateField("Move-in date", moveIn, { moveIn = it }, error = if (tried && LocalDate.parse(moveIn).isBefore(LocalDate.now())) "Pick a future date" else null)
             Input(months, { months = it.filter(Char::isDigit).take(2) }, "How many months will you stay?", keyboard = KeyboardType.Number)
             Input(msg, { msg = it }, "Message to the owner (optional)", singleLine = false, minLines = 2)
             Spacer(Modifier.height(6.dp))
+            if (store.isCloud && cloudUser == null) {
+                PrimaryButton("Sign in with Google to book", {
+                    scope.launch {
+                        if (com.pgmanager.app.ui.googleSignIn(ctx as android.app.Activity)) {
+                            // Re-open this PG with the signed-in account so the request is linked to it.
+                            session.use(com.pgmanager.app.cloud.CloudStore(com.pgmanager.app.cloud.Scope.Seeker(d.property!!.id, com.pgmanager.app.cloud.Cloud.user!!.uid)))
+                        }
+                    }
+                })
+                return@Column
+            }
             PrimaryButton("Send booking request", {
                 tried = true
                 if (name.isBlank() || !Validate.phone(phone) || LocalDate.parse(moveIn).isBefore(LocalDate.now())) return@PrimaryButton
                 val ok = store.tryUpdate(ctx) {
-                    Ops.book(it, Booking(roomId = room.id, name = name.trim(), phone = phone, email = email.trim(), occupation = occupation, moveIn = moveIn, stayMonths = months.toIntOrNull() ?: 6, message = msg.trim(), createdAt = Ops.now()))
+                    Ops.book(it, Booking(
+                        roomId = room.id, name = name.trim(), phone = phone, email = (cloudUser?.email ?: email).trim(), occupation = occupation, moveIn = moveIn,
+                        stayMonths = months.toIntOrNull() ?: 6, message = msg.trim(), createdAt = Ops.now(), seekerUid = cloudUser?.uid ?: "",
+                    ))
                 }
                 if (ok) {
                     prefs(ctx).edit().putString("seekerPhone", Validate.normalizePhone(phone)).apply()
@@ -218,8 +238,9 @@ fun MyBookingsScreen(d: AppData) {
     val ctx = LocalContext.current
     val store = LocalStore.current
     val phone = seekerPhone(ctx)
-    val mine = d.bookings.filter { it.phone == phone }
-    AppScaffold("My booking requests", "+91 $phone", onBack = { nav.back() }) { pad ->
+    val uid = com.pgmanager.app.cloud.Cloud.user?.uid
+    val mine = if (store.isCloud) d.bookings.filter { it.seekerUid == uid } else d.bookings.filter { it.phone == phone }
+    AppScaffold("My booking requests", if (store.isCloud) d.property?.name else "+91 $phone", onBack = { nav.back() }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (mine.isEmpty()) item { EmptyState("No requests yet", "Pick a room to request a booking.") }
             items(mine, key = { it.id }) { b ->
@@ -235,7 +256,7 @@ fun MyBookingsScreen(d: AppData) {
                         TextButton(onClick = { store.update { Ops.setBookingStatus(it, b.id, BookingStatus.CANCELLED) } }) { Text("Cancel request") }
                 }
             }
-            item { SecondaryButton("See all rooms", { nav.reset(Screen.Welcome); nav.go(Screen.Vacancies) }, Modifier.fillMaxWidth()) }
+            item { SecondaryButton("See all rooms", { nav.home(); nav.go(if (store.isCloud) Screen.Marketplace else Screen.Vacancies) }, Modifier.fillMaxWidth()) }
         }
     }
 }

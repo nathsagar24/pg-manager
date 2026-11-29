@@ -87,6 +87,7 @@ object Billing {
             if (mine.none { it.kind == RENT && it.month == key }) {
                 val isFirst = m == first
                 val e = LedgerEntry(
+                    id = "rent-${resident.id}-$key",
                     residentId = resident.id,
                     date = (if (isFirst) admission else m.atDay(1)).toString(),
                     kind = RENT,
@@ -111,6 +112,7 @@ object Billing {
                         upTo.filter { it.kind == PAYMENT || it.kind == DEPOSIT_ADJUST }.sumOf { it.amount }
                     if (owed > 0) {
                         val e = LedgerEntry(
+                            id = "late-${resident.id}-$key",
                             residentId = resident.id,
                             date = due.plusDays(1).toString(),
                             kind = LATE_FEE,

@@ -87,6 +87,9 @@ fun ResidentDetailScreen(d: AppData, id: String) {
     var withdraw by remember { mutableStateOf(false) }
     val p = d.property!!
     val current = r.status != ResidentStatus.CHECKED_OUT
+    androidx.compose.runtime.LaunchedEffect(r.id) {
+        Docs.prefetch(listOf(r.photo, r.idFront, r.idBack, r.otherDoc, r.residentSignature, r.ownerSignature) + d.checkouts.filter { it.residentId == r.id }.flatMap { listOf(it.residentSignature, it.ownerSignature) })
+    }
 
     AppScaffold(r.fullName, "${r.regNo} • Room ${room?.number ?: "—"}", onBack = { nav.back() }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

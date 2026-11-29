@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -39,6 +41,10 @@ import com.pgmanager.app.util.toast
 import java.time.LocalDate
 
 sealed interface Screen {
+    /** Cloud start screen: Google sign-in, your PGs, where you stay, your bookings. */
+    data object Home : Screen
+    data object Marketplace : Screen
+    data object CloudSetup : Screen
     data object Welcome : Screen
     data object Setup : Screen
     data object OwnerLogin : Screen
@@ -63,8 +69,10 @@ sealed interface Screen {
     data object MyBookings : Screen
 }
 
-class Nav(start: Screen) {
+class Nav(val start: Screen) {
     val stack = mutableStateListOf(start)
+    /** Back to the first screen (sign-in home in cloud mode, role picker in local mode). */
+    fun home() = reset(start)
     val current get() = stack.last()
     fun go(s: Screen) { stack.add(s) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
@@ -75,6 +83,20 @@ class Nav(start: Screen) {
 
 val LocalNav = staticCompositionLocalOf<Nav> { error("no nav") }
 val LocalStore = staticCompositionLocalOf<Store> { error("no store") }
+val LocalSession = staticCompositionLocalOf<Session> { error("no session") }
+
+/** Holds the store the screens are working with: the on-device one, or a Firebase one for a property. */
+class Session(val local: com.pgmanager.app.data.LocalStore) {
+    var store by androidx.compose.runtime.mutableStateOf<Store>(local)
+        private set
+    fun use(s: Store) {
+        val old = store
+        if (old === s) return
+        store = s
+        if (old !== local) old.close()
+    }
+    fun useLocal() = use(local)
+}
 
 /** Runs a change to the data; shows the reason as a toast if it's not allowed. Returns true on success. */
 fun Store.tryUpdate(ctx: Context, change: (AppData) -> AppData): Boolean = try {
@@ -88,22 +110,36 @@ fun Store.tryUpdate(ctx: Context, change: (AppData) -> AppData): Boolean = try {
 @Composable
 fun App() {
     val ctx = LocalContext.current
-    val store = remember { Repo.get(ctx) }
-    val nav = remember { Nav(Screen.Welcome) }
+    val session = remember { Session(Repo.get(ctx)) }
+    val cloud = remember { com.pgmanager.app.cloud.Cloud.available(ctx) }
+    val nav = remember { Nav(if (cloud) Screen.Home else Screen.Welcome) }
+    val store = session.store
     val data by store.data.collectAsStateWithLifecycle()
+    val ready by store.ready.collectAsStateWithLifecycle()
     val saved = rememberSaveableStateHolder()
-    LaunchedEffect(Unit) { store.update { Ops.refreshDues(it, LocalDate.now()) } }
+
+    // Add any rent / late fees that have fallen due (the owner's copy is the one that's saved).
+    LaunchedEffect(store, ready) {
+        val owns = store === session.local || (store as? com.pgmanager.app.cloud.CloudStore)?.scope is com.pgmanager.app.cloud.Scope.Owner
+        if (ready && owns && data.property != null) store.update { Ops.refreshDues(it, LocalDate.now()) }
+    }
+    val err = (store as? com.pgmanager.app.cloud.CloudStore)?.error?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(err) { if (err != null) ctx.toast(err) }
 
     BackHandler(enabled = nav.stack.size > 1) { nav.back() }
 
-    CompositionLocalProvider(LocalNav provides nav, LocalStore provides store) {
+    CompositionLocalProvider(LocalNav provides nav, LocalStore provides store, LocalSession provides session) {
         AnimatedContent(
             targetState = nav.current,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "screens",
         ) { s ->
           saved.SaveableStateProvider(s.toString()) {
-            when (s) {
+            val needsData = s !is Screen.Home && s !is Screen.Marketplace && s !is Screen.CloudSetup && s !is Screen.Welcome
+            if (needsData && !ready) Loading() else when (s) {
+                Screen.Home -> HomeScreen()
+                Screen.Marketplace -> MarketplaceScreen()
+                Screen.CloudSetup -> CloudSetupScreen()
                 Screen.Welcome -> WelcomeScreen(data)
                 Screen.Setup -> SetupScreen(data)
                 Screen.OwnerLogin -> OwnerLoginScreen(data)
@@ -127,4 +163,11 @@ fun App() {
           }
         }
     }
+}
+
+@Composable
+fun Loading() {
+    androidx.compose.foundation.layout.Box(
+        androidx.compose.ui.Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { androidx.compose.material3.CircularProgressIndicator() }
 }

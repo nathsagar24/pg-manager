@@ -81,6 +81,7 @@ fun AdmissionScreen(d: AppData, bookingId: String?, roomId: String?) {
     val store = LocalStore.current
     val ctx = LocalContext.current
     val p = d.property!!
+    val cloud = store.isCloud
     val booking = d.bookings.firstOrNull { it.id == bookingId }
     var r by remember {
         val room = d.room(booking?.roomId ?: roomId)
@@ -107,7 +108,7 @@ fun AdmissionScreen(d: AppData, bookingId: String?, roomId: String?) {
                 if (r.guardianName.isBlank()) add("guardian")
                 if (r.address.isBlank()) add("address")
                 if (r.zip.isNotBlank() && !Validate.pin(r.zip)) add("zip")
-                if (!Validate.email(r.email)) add("email")
+                if (!Validate.email(r.email) || (cloud && r.email.isBlank())) add("email")
             }
             1 -> {
                 if (Validate.idNumber(r.idType, r.idNumber) != null) add("id")
@@ -174,7 +175,8 @@ fun AdmissionScreen(d: AppData, bookingId: String?, roomId: String?) {
                         SectionTitle("Resident information")
                         Input(r.fullName, { r = r.copy(fullName = it) }, "Full name", error = e("name", "Required"))
                         Input(r.phone, { r = r.copy(phone = it) }, "Phone no", keyboard = KeyboardType.Phone, prefix = "+91 ", error = e("phone", "Enter a valid 10-digit mobile number"))
-                        Input(r.email, { r = r.copy(email = it) }, "Email (optional)", keyboard = KeyboardType.Email, error = e("email", "Check the email"))
+                        Input(r.email, { r = r.copy(email = it.trim()) }, if (cloud) "Gmail address (to sign in)" else "Email (optional)", keyboard = KeyboardType.Email,
+                            error = e("email", if (cloud && r.email.isBlank()) "Needed so they can sign in with Google" else "Check the email"))
                         Input(r.guardianName, { r = r.copy(guardianName = it) }, "Father / Guardian name", error = e("guardian", "Required"))
                         DateField("Date of birth", r.dob, { r = r.copy(dob = it) })
                         Input(r.address, { r = r.copy(address = it) }, "Permanent address", singleLine = false, minLines = 2, error = e("address", "Required"))

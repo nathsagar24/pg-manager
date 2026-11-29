@@ -5,6 +5,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Firebase is switched on by dropping google-services.json into app/. Without it the app runs on-device only.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 android {
     namespace = "com.pgmanager.app"
     compileSdk = 35
@@ -19,10 +22,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // A fixed key (from CI secrets) so Google sign-in's SHA-1 matches every build.
+    signingConfigs {
+        val ks = System.getenv("PGM_KEYSTORE")
+        if (ks != null && file(ks).exists()) {
+            create("personal") {
+                storeFile = file(ks)
+                storePassword = System.getenv("PGM_KEYSTORE_PASSWORD")
+                keyAlias = "pgmanager"
+                keyPassword = System.getenv("PGM_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("personal") ?: signingConfigs.getByName("debug")
+        }
+        debug {
+            signingConfigs.findByName("personal")?.let { signingConfig = it }
         }
     }
     compileOptions {
@@ -54,6 +73,15 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-storage")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
 

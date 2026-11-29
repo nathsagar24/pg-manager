@@ -14,7 +14,8 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -58,13 +59,15 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class FlowTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule val rule = createEmptyComposeRule()
+    private lateinit var scenario: ActivityScenario<MainActivity>
 
     private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val store get() = Repo.get(ctx)
     private val shots get() = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
 
     @Before fun setUp() {
+        com.pgmanager.app.cloud.Cloud.forceLocal = true   // these flows run on the on-device store
         store.reset()
         ctx.getSharedPreferences("session", 0).edit().clear().commit()
         Intents.init()
@@ -76,10 +79,14 @@ class FlowTest {
         intending(upiIntent).respondWith(
             ActivityResult(Activity.RESULT_OK, Intent().putExtra("response", "txnId=AXI0098&responseCode=00&Status=SUCCESS&txnRef=PG1&ApprovalRefNo=633412345678"))
         )
+        scenario = ActivityScenario.launch(MainActivity::class.java)
         rule.waitForIdle()
     }
 
-    @After fun tearDown() = Intents.release()
+    @After fun tearDown() {
+        scenario.close()
+        Intents.release()
+    }
 
     // ---------- helpers ----------
     private val upiIntent = object : TypeSafeMatcher<Intent>() {

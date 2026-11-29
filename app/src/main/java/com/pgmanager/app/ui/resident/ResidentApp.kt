@@ -105,7 +105,7 @@ fun ResidentHome(d: AppData, id: String) {
     AppScaffold(
         title = if (tab == 0) "Hi, ${r.fullName.split(" ").first()}" else labels[tab].first,
         subtitle = d.property?.name,
-        actions = { IconButton(onClick = { nav.reset(Screen.Welcome) }) { Icon(Icons.AutoMirrored.Outlined.Logout, "Sign out") } },
+        actions = { IconButton(onClick = { nav.home() }) { Icon(Icons.AutoMirrored.Outlined.Logout, "Sign out") } },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 labels.forEachIndexed { i, (l, icon) ->
@@ -309,6 +309,9 @@ private fun ProfileTab(d: AppData, r: Resident) {
     val p = d.property!!
     var notice by remember { mutableStateOf(false) }
     var withdraw by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(r.id) {
+        Docs.prefetch(listOf(r.photo, r.idFront, r.idBack, r.residentSignature, r.ownerSignature) + d.checkouts.filter { it.residentId == r.id }.flatMap { listOf(it.residentSignature, it.ownerSignature) })
+    }
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Panel {
