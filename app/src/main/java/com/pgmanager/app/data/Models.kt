@@ -40,6 +40,8 @@ data class Property(
     val freeBeds: Int = 0,
     val minRent: Long = 0,
     val regCounter: Int = 0,
+    /** Optional photos of the PG shown to people looking for a room (first one is the cover). */
+    val photos: List<String> = emptyList(),
     val name: String = "",
     val address: String = "",
     val city: String = "",
@@ -77,6 +79,7 @@ data class Room(
     val gender: String = "Any",
     /** Free beds as last published by the owner (what residents and room seekers see). */
     val freePublic: Int = 0,
+    val photos: List<String> = emptyList(),
 )
 
 @Serializable

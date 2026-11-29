@@ -180,9 +180,12 @@ class FlowTest {
         type("Contact phone", "9181022331")
         type("UPI ID for rent", "sunrise@okaxis")
         type("Owner PIN", "4321")
+        clickTag("addphotos")
+        rule.waitUntil(8000) { rule.onAllNodesWithContentDescription("Remove photo").fetchSemanticsNodes().isNotEmpty() }
         shot("02-setup")
         click("Save and continue")
         waitText("Owner dashboard")
+        assertEquals(1, store.data.value.property!!.photos.size)
         shot("03-owner-empty")
 
         // Add a room
@@ -354,7 +357,20 @@ class FlowTest {
         waitText("Amount due")
         shot("43-demo-resident-dues")
         rule.onNodeWithContentDescription("Back").performClick()
+        // Add a PG photo in Settings and a photo to room 102, so room seekers see them.
+        rule.onNodeWithContentDescription("Settings").performClick()
+        clickTag("addphotos")
+        rule.waitUntil(8000) { rule.onAllNodesWithContentDescription("Remove photo").fetchSemanticsNodes().isNotEmpty() }
+        shot("43b-demo-settings-photos")
+        click("Save changes")
         clickTag("tab:Rooms")
+        click("102")
+        clickTag("addphotos")
+        rule.waitUntil(8000) { rule.onAllNodesWithContentDescription("Remove photo").fetchSemanticsNodes().isNotEmpty() }
+        click("Save room")
+        waitText("Beds free")
+        assertEquals(1, store.data.value.property!!.photos.size)
+        assertEquals(1, store.data.value.rooms.first { it.number == "102" }.photos.size)
         shot("44-demo-rooms")
         clickTag("tab:Money")
         shot("45-demo-money")
@@ -384,6 +400,7 @@ class FlowTest {
         // Someone looking for a room
         click("Looking for a room")
         waitText("Rooms available")
+        rule.waitUntil(5000) { rule.onAllNodes(hasTestTag("gallery")).fetchSemanticsNodes().isNotEmpty() }
         shot("51-seeker-vacancies")
         click("Triple")
         click("Double")

@@ -78,6 +78,7 @@ fun RoomEditScreen(d: AppData, id: String?) {
     var amenities by remember { mutableStateOf(existing?.amenities ?: emptyList()) }
     var description by remember { mutableStateOf(existing?.description ?: "") }
     var listed by remember { mutableStateOf(existing?.listed ?: true) }
+    var photos by remember { mutableStateOf(existing?.photos ?: emptyList()) }
     var tried by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
     val occupied = if (existing != null) d.occupants(existing.id).size else 0
@@ -111,6 +112,7 @@ fun RoomEditScreen(d: AppData, id: String?) {
                 }
             }
             Input(description, { description = it }, "Description for people looking for a room", singleLine = false, minLines = 2)
+            com.pgmanager.app.ui.components.PhotosEditor(photos, { photos = it }, "Room photos")
             Panel(padding = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -128,7 +130,7 @@ fun RoomEditScreen(d: AppData, id: String?) {
                 if (number.isBlank() || dupe || b < 1 || b < occupied || rn <= 0) { ctx.toast("Please fix the highlighted fields"); return@PrimaryButton }
                 val room = (existing ?: Room(number = "", type = type, beds = 1, rent = 0, deposit = 0)).copy(
                     number = number.trim(), type = type, beds = b, rent = rn, deposit = deposit.toLongOrNull() ?: 0, floor = floor.trim(),
-                    gender = gender, amenities = amenities, description = description.trim(), listed = listed,
+                    gender = gender, amenities = amenities, description = description.trim(), listed = listed, photos = photos,
                 )
                 store.update { Ops.upsertRoom(it, room) }
                 nav.back()

@@ -130,10 +130,13 @@ class CloudStore(val scope: Scope) : Store() {
     }
 
     private class Upload(val ref: DocumentReference, val field: String, val local: String, val remote: String)
+    /** A list of photos where some are still local files: upload those, then save the whole list. */
+    private class ListUpload(val ref: DocumentReference, val field: String, val paths: List<String>, val remoteDir: String)
 
     private fun write(old: AppData, new: AppData) {
         val ops = mutableListOf<(WriteBatch) -> Unit>()
         val uploads = mutableListOf<Upload>()
+        val listUploads = mutableListOf<ListUpload>()
         val pid = scope.pid
         fun emailOf(residentId: String) = (new.resident(residentId) ?: old.resident(residentId))?.email?.lowercase() ?: ""
         fun local(p: String?) = p != null && p.startsWith("/")
@@ -142,6 +145,7 @@ class CloudStore(val scope: Scope) : Store() {
         if (owner && new.property != null && new.property != old.property) {
             val m = FsMap.encode(Property.serializer(), new.property.copy(id = pid, ownerUid = new.property.ownerUid.ifBlank { Cloud.user?.uid ?: "" }))
             ops += { it.set(prop, m) }
+            if (new.property.photos.any { local(it) }) listUploads += ListUpload(prop, "photos", new.property.photos, "properties/$pid/photos")
         }
 
         fun <T> coll(name: String, oldL: List<T>, newL: List<T>, ser: KSerializer<T>, idOf: (T) -> String, allowed: Boolean, keep: (T) -> Boolean = { true }, extra: (T, MutableMap<String, Any?>) -> Unit = { _, _ -> }) {
@@ -155,7 +159,9 @@ class CloudStore(val scope: Scope) : Store() {
             ch.deletes.forEach { id -> val ref = prop.collection(name).document(id); ops += { it.delete(ref) } }
         }
 
-        coll("rooms", old.rooms, new.rooms, Room.serializer(), { it.id }, owner)
+        coll("rooms", old.rooms, new.rooms, Room.serializer(), { it.id }, owner) { r, _ ->
+            if (r.photos.any { local(it) }) listUploads += ListUpload(prop.collection("rooms").document(r.id), "photos", r.photos, "properties/$pid/rooms/${r.id}")
+        }
         coll("residents", old.residents, new.residents, Resident.serializer(), { it.id }, owner || residentEmail != null) { r, m ->
             m["email"] = r.email.lowercase()
             val ref = prop.collection("residents").document(r.id)
@@ -197,8 +203,14 @@ class CloudStore(val scope: Scope) : Store() {
         // Firestore applies each batch to the local cache immediately; commits sync in the background.
         val commits = ops.chunked(400).map { chunk -> db.batch().also { b -> chunk.forEach { op -> op(b) } }.commit() }
         commits.forEach { t -> t.addOnFailureListener { e -> Log.w("PGCloud", "write failed", e); error.value = "Couldn't save: ${e.message}" } }
-        if (uploads.isNotEmpty()) Cloud.background.launch {
+        if (uploads.isNotEmpty() || listUploads.isNotEmpty()) Cloud.background.launch {
             try { commits.forEach { it.await() } } catch (e: Exception) { return@launch }
+            for (lu in listUploads) try {
+                val done = lu.paths.map { p -> if (local(p)) Cloud.upload(p, "${lu.remoteDir}/${name(p)}") else p }
+                lu.ref.set(mapOf(lu.field to done), SetOptions.merge()).await()
+            } catch (e: Exception) {
+                Log.w("PGCloud", "photo upload failed", e); error.value = "Couldn't upload a photo: ${e.message}"
+            }
             for (u in uploads) try {
                 val gs = Cloud.upload(u.local, u.remote)
                 u.ref.set(mapOf(u.field to gs), SetOptions.merge()).await()

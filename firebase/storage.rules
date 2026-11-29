@@ -8,6 +8,16 @@ service firebase.storage {
     function myEmail() { return request.auth.token.email.lower(); }
     function image() { return request.resource.size < 10 * 1024 * 1024 && request.resource.contentType.matches('image/.*'); }
 
+    // PG and room photos: public, so people can look before signing in. Only the owner uploads.
+    match /properties/{pid}/photos/{file} {
+      allow read: if true;
+      allow write: if isOwner(pid) && (request.resource == null || image());
+    }
+    match /properties/{pid}/rooms/{roomId}/{file} {
+      allow read: if true;
+      allow write: if isOwner(pid) && (request.resource == null || image());
+    }
+
     match /properties/{pid}/residents/{rid}/{file} {
       allow read: if isOwner(pid) || (request.auth != null
         && firestore.get(/databases/(default)/documents/properties/$(pid)/residents/$(rid)).data.email == myEmail());

@@ -77,6 +77,7 @@ import com.pgmanager.app.ui.theme.Track
 import com.pgmanager.app.util.Fmt
 import com.pgmanager.app.util.toast
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 /** Signs in with Google. Returns null when signed in, "" when the user cancelled, otherwise what went wrong. */
 suspend fun googleSignIn(activity: Activity): String? = try {
@@ -263,6 +264,9 @@ fun MarketplaceScreen() {
                     session.use(CloudStore(Scope.Seeker(p.id, Cloud.user?.uid)))
                     nav.go(Screen.Vacancies)
                 }) {
+                    if (p.photos.isNotEmpty()) com.pgmanager.app.ui.components.CoverPhoto(
+                        p.photos, Modifier.fillMaxWidth().height(160.dp).padding(bottom = 14.dp).clip(RoundedCornerShape(16.dp)),
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBadge(Icons.Outlined.Apartment, Brand, BrandSoft, 48.dp)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
@@ -301,9 +305,15 @@ fun CloudSetupScreen() {
                 scope.launch {
                     try {
                         val id = Cloud.newPropertyId()
-                        Cloud.createProperty(p.copy(id = id, ownerUid = user.uid, ownerEmail = Cloud.email))
-                        session.use(CloudStore(Scope.Owner(id)))
+                        Cloud.createProperty(p.copy(id = id, ownerUid = user.uid, ownerEmail = Cloud.email, photos = emptyList()))
+                        val st = CloudStore(Scope.Owner(id))
+                        session.use(st)
                         nav.home(); nav.go(Screen.Owner)
+                        // Photos go through the store so they're uploaded to Storage.
+                        if (p.photos.isNotEmpty()) {
+                            st.ready.first { it }
+                            st.update { d -> d.copy(property = d.property?.copy(photos = p.photos)) }
+                        }
                     } catch (e: Exception) {
                         ctx.toast("Couldn't create: ${e.message}")
                     }

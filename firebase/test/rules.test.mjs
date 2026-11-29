@@ -102,6 +102,17 @@ test('memberships: written by the PG owner, read only by that email', async () =
   await assertFails(getDocs(collection(other(), 'memberships/karan@gmail.com/links')));
 });
 
+test('PG and room photos: anyone can view, only the owner uploads', async () => {
+  const ownerS = env.authenticatedContext('owner1', { email: 'owner@gmail.com' }).storage();
+  const otherS = env.authenticatedContext('x1', { email: 'someone@gmail.com' }).storage();
+  await assertSucceeds(uploadString(ref(ownerS, `properties/${PID}/photos/front.jpg`), 'aGVsbG8=', 'base64', { contentType: 'image/jpeg' }));
+  await assertSucceeds(uploadString(ref(ownerS, `properties/${PID}/rooms/r201/bed.jpg`), 'aGVsbG8=', 'base64', { contentType: 'image/jpeg' }));
+  await assertSucceeds(getBytes(ref(env.unauthenticatedContext().storage(), `properties/${PID}/photos/front.jpg`)));
+  await assertSucceeds(getBytes(ref(env.unauthenticatedContext().storage(), `properties/${PID}/rooms/r201/bed.jpg`)));
+  await assertFails(uploadString(ref(otherS, `properties/${PID}/photos/fake.jpg`), 'aGVsbG8=', 'base64', { contentType: 'image/jpeg' }));
+  await assertFails(uploadString(ref(env.unauthenticatedContext().storage(), `properties/${PID}/rooms/r201/x.jpg`), 'aGVsbG8=', 'base64', { contentType: 'image/jpeg' }));
+});
+
 test('resident documents in Storage: owner uploads, resident reads, others cannot', async () => {
   const path = `properties/${PID}/residents/k1/photo.jpg`;
   const ownerS = env.authenticatedContext('owner1', { email: 'owner@gmail.com' }).storage();

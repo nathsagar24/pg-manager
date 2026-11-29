@@ -144,6 +144,7 @@ fun PropertyForm(initial: Property, saveLabel: String, cloud: Boolean = false, o
     var pin by remember { mutableStateOf(initial.ownerPin) }
     var rules by remember { mutableStateOf(initial.rules) }
     var listed by remember { mutableStateOf(initial.listed) }
+    var photos by remember { mutableStateOf(initial.photos) }
     var newRule by remember { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }
 
@@ -155,6 +156,7 @@ fun PropertyForm(initial: Property, saveLabel: String, cloud: Boolean = false, o
         Input(city, { city = it }, "City, State")
         Input(phone, { phone = it }, "Contact phone", keyboard = KeyboardType.Phone, error = err(!Validate.phone(phone), "Enter a 10-digit mobile number"))
         Input(email, { email = it }, "Email", keyboard = KeyboardType.Email, error = err(!Validate.email(email), "Check the email"))
+        com.pgmanager.app.ui.components.PhotosEditor(photos, { photos = it }, "Photos of your PG", Modifier.padding(top = 6.dp))
         SectionTitle("Rent collection")
         Input(upi, { upi = it }, "UPI ID for rent", placeholder = "yourname@okaxis", error = err(!Validate.upi(upi), "Enter a UPI ID like name@bank"))
         Input(upiName, { upiName = it }, "Name on UPI account")
@@ -205,7 +207,7 @@ fun PropertyForm(initial: Property, saveLabel: String, cloud: Boolean = false, o
                     name = name.trim(), address = address.trim(), city = city.trim(), phone = Validate.normalizePhone(phone), email = email.trim(),
                     upiId = upi.trim(), upiName = upiName.trim().ifBlank { name.trim() }, rentDueDay = (dueDay.toIntOrNull() ?: 7).coerceIn(1, 28),
                     lateFee = lateFee.toLongOrNull() ?: 0, noticeDays = notice.toIntOrNull() ?: 30, lockInMonths = lockIn.toIntOrNull() ?: 0,
-                    regPrefix = prefix.ifBlank { "PG" }, ownerPin = pin, rules = rules, listed = listed,
+                    regPrefix = prefix.ifBlank { "PG" }, ownerPin = pin, rules = rules, listed = listed, photos = photos,
                 )
             )
         })
