@@ -120,7 +120,7 @@ fun ResidentHome(d: AppData, id: String) {
         fab = {
             if (tab == 2 && r.status != ResidentStatus.CHECKED_OUT) ExtendedFloatingActionButton(
                 onClick = { nav.go(Screen.NewGrievance(r.id)) }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("Raise complaint") },
-                containerColor = Brand, contentColor = Color.White,
+                containerColor = Brand, contentColor = Color.White, modifier = Modifier.testTag("fab"),
             )
         },
     ) { pad ->

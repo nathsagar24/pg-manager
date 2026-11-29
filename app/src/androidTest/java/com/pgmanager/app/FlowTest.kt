@@ -263,7 +263,7 @@ class FlowTest {
 
         // Complaint
         clickTag("tab:Complaints")
-        click("Raise complaint")
+        clickTag("fab")
         click("Electricity / Water")
         type("Short title", "Geyser not working")
         type("Describe the problem", "No hot water in the bathroom since this morning.")

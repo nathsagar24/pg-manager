@@ -146,7 +146,7 @@ object Pdfs {
         val p = d.property!!
         val room = d.room(r.roomId)
         val w = PdfWriter("ADMISSION FORM", header(d))
-        w.image(Docs.loadBitmap(r.photo, 400), 455f, 100f, 100f, 110f)
+        w.image(Docs.loadBitmap(r.photo, 400), 330f, 22f, 70f, 64f)
         w.field("Registration No.", r.regNo, width = 380f)
         w.field("Registration Date", Fmt.date(r.regDate), width = 380f)
         w.section("Resident information")
