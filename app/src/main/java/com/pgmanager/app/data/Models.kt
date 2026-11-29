@@ -49,6 +49,10 @@ data class Property(
     val email: String = "",
     val upiId: String = "",
     val upiName: String = "",
+    /** A business/merchant UPI ID (PhonePe/Paytm/Google Pay for Business). Only these reliably accept payments started from another app. */
+    val upiMerchant: Boolean = false,
+    /** Merchant category code from the business UPI app, if it gives one. */
+    val upiMerchantCode: String = "",
     val rules: List<String> = Defaults.rules,
     val consent: String = Defaults.consent,
     val rentDueDay: Int = 7,

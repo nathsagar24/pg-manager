@@ -260,7 +260,9 @@ class FlowTest {
         waitText("Hi, Rahul")
         shot("15-resident-home")
         clickTag("payrent")
+        clickTag("payqr")   // personal UPI ID → scan & pay is offered first
         shot("16-resident-pay")
+        click("Try one-tap payment (your bank may block it)")
         clickTag("upipay")
         waitText("You're all paid up")
         shot("17-resident-paid")
@@ -403,6 +405,7 @@ class FlowTest {
         // Someone looking for a room
         click("Looking for a room")
         waitText("Rooms available")
+        shot("51a-seeker-vacancies-top")
         rule.waitUntil(5000) { rule.onAllNodes(hasTestTag("gallery")).fetchSemanticsNodes().isNotEmpty() }
         shot("51-seeker-vacancies")
         click("Triple")

@@ -15,9 +15,9 @@ object Upi {
      * Standard UPI deep link (NPCI linking spec). Personal UPI IDs often reject links carrying a merchant
      * transaction reference ("tr"), so it's only added when [merchant] is true.
      */
-    fun uri(payeeVpa: String, payeeName: String, amount: Long, note: String, txnRef: String, merchant: Boolean = false): String =
+    fun uri(payeeVpa: String, payeeName: String, amount: Long, note: String, txnRef: String, merchant: Boolean = false, mc: String = ""): String =
         "upi://pay?pa=${enc(payeeVpa.trim())}&pn=${enc(payeeName)}&am=$amount.00&cu=INR&tn=${enc(note.take(50))}" +
-            if (merchant) "&tr=${enc(txnRef)}" else ""
+            (if (merchant) "&tr=${enc(txnRef)}" else "") + (if (merchant && mc.isNotBlank()) "&mc=${enc(mc.trim())}" else "")
 
     /** Well-known UPI apps, in the order we suggest them. Google Pay last: it often refuses payments to people started from other apps. */
     val knownApps = listOf(

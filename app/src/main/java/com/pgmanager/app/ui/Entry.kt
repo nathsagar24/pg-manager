@@ -145,6 +145,8 @@ fun PropertyForm(initial: Property, saveLabel: String, cloud: Boolean = false, o
     var rules by remember { mutableStateOf(initial.rules) }
     var listed by remember { mutableStateOf(initial.listed) }
     var photos by remember { mutableStateOf(initial.photos) }
+    var merchant by remember { mutableStateOf(initial.upiMerchant) }
+    var mc by remember { mutableStateOf(initial.upiMerchantCode) }
     var newRule by remember { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }
 
@@ -160,6 +162,18 @@ fun PropertyForm(initial: Property, saveLabel: String, cloud: Boolean = false, o
         SectionTitle("Rent collection")
         Input(upi, { upi = it }, "UPI ID for rent", placeholder = "yourname@okaxis", error = err(!Validate.upi(upi), "Enter a UPI ID like name@bank"))
         Input(upiName, { upiName = it }, "Name on UPI account")
+        Panel(padding = 12.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("This is a business UPI ID", style = MaterialTheme.typography.titleSmall)
+                    Text("From PhonePe Business, Paytm Business or Google Pay for Business. Residents can then pay in one tap. " +
+                        "With a personal UPI ID, banks block in-app payments, so residents pay by scanning a QR code instead.",
+                        style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                androidx.compose.material3.Switch(merchant, { merchant = it }, modifier = Modifier.padding(start = 8.dp))
+            }
+            if (merchant) Input(mc, { mc = it.filter(Char::isDigit).take(4) }, "Merchant code (MCC, optional)", keyboard = KeyboardType.Number, placeholder = "e.g. 7011")
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Input(dueDay, { dueDay = it.filter(Char::isDigit).take(2) }, "Rent due by (day)", Modifier.weight(1f), KeyboardType.Number)
             Input(lateFee, { lateFee = it.filter(Char::isDigit).take(6) }, "Late fine (₹)", Modifier.weight(1f), KeyboardType.Number)
@@ -207,7 +221,7 @@ fun PropertyForm(initial: Property, saveLabel: String, cloud: Boolean = false, o
                     name = name.trim(), address = address.trim(), city = city.trim(), phone = Validate.normalizePhone(phone), email = email.trim(),
                     upiId = upi.trim(), upiName = upiName.trim().ifBlank { name.trim() }, rentDueDay = (dueDay.toIntOrNull() ?: 7).coerceIn(1, 28),
                     lateFee = lateFee.toLongOrNull() ?: 0, noticeDays = notice.toIntOrNull() ?: 30, lockInMonths = lockIn.toIntOrNull() ?: 0,
-                    regPrefix = prefix.ifBlank { "PG" }, ownerPin = pin, rules = rules, listed = listed, photos = photos,
+                    regPrefix = prefix.ifBlank { "PG" }, ownerPin = pin, rules = rules, listed = listed, photos = photos, upiMerchant = merchant, upiMerchantCode = mc,
                 )
             )
         })

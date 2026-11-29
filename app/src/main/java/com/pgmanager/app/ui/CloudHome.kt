@@ -264,7 +264,7 @@ fun MarketplaceScreen() {
                     session.use(CloudStore(Scope.Seeker(p.id, Cloud.user?.uid)))
                     nav.go(Screen.Vacancies)
                 }) {
-                    if (p.photos.isNotEmpty()) com.pgmanager.app.ui.components.CoverPhoto(
+                    com.pgmanager.app.ui.components.CoverPhoto(
                         p.photos, Modifier.fillMaxWidth().height(160.dp).padding(bottom = 14.dp).clip(RoundedCornerShape(16.dp)),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
