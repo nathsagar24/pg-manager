@@ -4,6 +4,12 @@ RentNest (Android, package `com.pgmanager.app`) is an app for finding and runnin
 
 The admission form and checkout checklist follow the UrbanSpace forms (resident information, occupation & verification, emergency contact, accommodation details, rules & regulations, consent; and the four checkout sections, settlement summary and acknowledgement).
 
+## Demo video
+
+▶ **[Watch the 2½-minute walkthrough](docs/RentNest-demo.mp4)**: owner dashboard, residents and ledger, confirming a payment, rooms and photos, booking → admission (documents, agreement, signatures), complaints, checkout with deposit settlement, a resident paying by UPI QR and raising a complaint, and someone finding and booking a room.
+
+It is filmed automatically on an Android emulator by CI (`DemoVideo` test + `scripts/stitch.py`), so it always shows the current build; each release also carries `RentNest-demo.mp4`.
+
 ## What it does
 
 **Owner / manager** (PIN protected)
