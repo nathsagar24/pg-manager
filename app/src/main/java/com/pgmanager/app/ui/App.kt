@@ -123,6 +123,10 @@ fun App() {
         val owns = store === session.local || (store as? com.pgmanager.app.cloud.CloudStore)?.scope is com.pgmanager.app.cloud.Scope.Owner
         if (ready && owns && data.property != null) store.update { Ops.refreshDues(it, LocalDate.now()) }
     }
+    // Demo data made by an older version used a placeholder UPI ID.
+    LaunchedEffect(Unit) {
+        session.local.update { d -> if (d.property?.upiId == "urbanspace@okaxis") d.copy(property = d.property.copy(upiId = com.pgmanager.app.logic.DEMO_UPI)) else d }
+    }
     val err = (store as? com.pgmanager.app.cloud.CloudStore)?.error?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(err) { if (err != null) ctx.toast(err) }
 

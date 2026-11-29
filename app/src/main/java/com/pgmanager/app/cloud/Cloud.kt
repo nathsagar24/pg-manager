@@ -46,15 +46,24 @@ object Cloud {
     val user: FirebaseUser? get() = if (available()) auth.currentUser else null
     val email: String get() = user?.email?.lowercase() ?: ""
 
-    /** Google sign-in with Credential Manager, then Firebase Auth. */
+    /** Google sign-in with Credential Manager (the "Sign in with Google" sheet, then the account picker as a fallback), then Firebase Auth. */
     suspend fun signInWithGoogle(activity: Activity): FirebaseUser {
         val id = activity.resources.getIdentifier("default_web_client_id", "string", activity.packageName)
         require(id != 0) { "Google sign-in isn't configured (google-services.json missing)" }
-        val option = GetSignInWithGoogleOption.Builder(activity.getString(id)).build()
-        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-        val result = CredentialManager.create(activity).getCredential(activity, request)
+        val clientId = activity.getString(id)
+        val cm = CredentialManager.create(activity)
+        val result = try {
+            cm.getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build()).build())
+        } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
+            throw e
+        } catch (e: androidx.credentials.exceptions.GetCredentialException) {
+            Log.w(TAG, "Sign in with Google sheet failed, trying account picker", e)
+            val option = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                .setServerClientId(clientId).setFilterByAuthorizedAccounts(false).setAutoSelectEnabled(false).build()
+            cm.getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(option).build())
+        }
         val cred = result.credential
-        check(cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) { "Unexpected sign-in response" }
+        check(cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) { "Unexpected sign-in response (${cred.type})" }
         val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
         val res = auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
         val u = res.user ?: error("Sign-in failed")

@@ -11,9 +11,33 @@ object Upi {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
-    /** Standard UPI deep link (NPCI linking spec). Every UPI app (GPay, PhonePe, Paytm, BHIM...) handles it. */
-    fun uri(payeeVpa: String, payeeName: String, amount: Long, note: String, txnRef: String): String =
-        "upi://pay?pa=${enc(payeeVpa.trim())}&pn=${enc(payeeName)}&am=$amount.00&cu=INR&tn=${enc(note.take(50))}&tr=${enc(txnRef)}"
+    /**
+     * Standard UPI deep link (NPCI linking spec). Personal UPI IDs often reject links carrying a merchant
+     * transaction reference ("tr"), so it's only added when [merchant] is true.
+     */
+    fun uri(payeeVpa: String, payeeName: String, amount: Long, note: String, txnRef: String, merchant: Boolean = false): String =
+        "upi://pay?pa=${enc(payeeVpa.trim())}&pn=${enc(payeeName)}&am=$amount.00&cu=INR&tn=${enc(note.take(50))}" +
+            if (merchant) "&tr=${enc(txnRef)}" else ""
+
+    /** Well-known UPI apps, in the order we suggest them. Google Pay last: it often refuses payments to people started from other apps. */
+    val knownApps = listOf(
+        "com.phonepe.app" to "PhonePe",
+        "net.one97.paytm" to "Paytm",
+        "in.org.npci.upiapp" to "BHIM",
+        "in.amazon.mShop.android.shopping" to "Amazon Pay",
+        "com.dreamplug.androidapp" to "CRED",
+        "com.naviapp" to "Navi",
+        "money.super.payments" to "super.money",
+        "com.mobikwik_new" to "MobiKwik",
+        "com.whatsapp" to "WhatsApp",
+        "com.sbi.upi" to "BHIM SBI Pay",
+        "com.csam.icici.bank.imobile" to "iMobile (ICICI)",
+        "com.snapwork.hdfc" to "HDFC Bank",
+        "com.axis.mobile" to "Axis Mobile",
+        "com.myairtelapp" to "Airtel Thanks",
+        "com.google.android.apps.nbu.paisa.user" to "Google Pay",
+    )
+    const val GPAY = "com.google.android.apps.nbu.paisa.user"
 
     /** Parses the "response" string UPI apps return, e.g. "txnId=..&responseCode=00&Status=SUCCESS&txnRef=..". */
     fun parse(response: String?): Result {

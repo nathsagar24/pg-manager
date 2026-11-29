@@ -151,7 +151,8 @@ class LogicTest {
 
     @Test fun upiLinkAndResponse() {
         val u = Upi.uri("urbanspace@okaxis", "UrbanSpace Living", 6500, "Rent US-2026-0001 Room 101", "PG1")
-        assertEquals("upi://pay?pa=urbanspace%40okaxis&pn=UrbanSpace%20Living&am=6500.00&cu=INR&tn=Rent%20US-2026-0001%20Room%20101&tr=PG1", u)
+        assertEquals("upi://pay?pa=urbanspace%40okaxis&pn=UrbanSpace%20Living&am=6500.00&cu=INR&tn=Rent%20US-2026-0001%20Room%20101", u)
+        assertTrue(Upi.uri("shop@okaxis", "Shop", 10, "x", "PG1", merchant = true).endsWith("&tr=PG1"))
         val ok = Upi.parse("txnId=AXI123&responseCode=00&Status=SUCCESS&txnRef=PG1&ApprovalRefNo=612345678901")
         assertEquals(Upi.Status.SUCCESS, ok.status); assertEquals("612345678901", ok.reference)
         assertEquals(Upi.Status.FAILURE, Upi.parse("Status=FAILURE&txnId=1").status)

@@ -205,7 +205,9 @@ fun BookRoomScreen(d: AppData, roomId: String) {
             if (store.isCloud && cloudUser == null) {
                 PrimaryButton("Sign in with Google to book", {
                     scope.launch {
-                        if (com.pgmanager.app.ui.googleSignIn(ctx as android.app.Activity)) {
+                        val err = com.pgmanager.app.ui.googleSignIn(ctx as android.app.Activity)
+                        if (!err.isNullOrEmpty()) ctx.toast("Sign-in failed: $err")
+                        if (err == null) {
                             // Re-open this PG with the signed-in account so the request is linked to it.
                             session.use(com.pgmanager.app.cloud.CloudStore(com.pgmanager.app.cloud.Scope.Seeker(d.property!!.id, com.pgmanager.app.cloud.Cloud.user!!.uid)))
                         }

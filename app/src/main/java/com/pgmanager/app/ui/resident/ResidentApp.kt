@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -217,79 +220,144 @@ private fun HomeTab(d: AppData, r: Resident, goTab: (Int) -> Unit) {
     }
 }
 
-/** Pays the owner via any UPI app, then records the payment in the ledger. */
+private data class UpiApp(val pkg: String?, val label: String)
+
+/** UPI apps installed on this phone, best first: the one that worked last time, Google Pay last. */
+private fun upiApps(ctx: android.content.Context, uri: String): List<UpiApp> {
+    val pm = ctx.packageManager
+    val generic = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+    val handlers = try { pm.queryIntentActivities(generic, 0).map { it.activityInfo.packageName } } catch (e: Exception) { emptyList() }
+    val known = Upi.knownApps.map { it.first }.filter { pkg -> try { pm.getPackageInfo(pkg, 0); true } catch (e: Exception) { false } }
+    val last = ctx.getSharedPreferences("session", 0).getString("upiApp", null)
+    return (known + handlers).distinct().filter { it != ctx.packageName }
+        .sortedWith(compareBy({ it != last }, { it == Upi.GPAY }, { pkg -> Upi.knownApps.indexOfFirst { it.first == pkg }.let { i -> if (i < 0) 99 else i } }))
+        .map { pkg ->
+            val label = Upi.knownApps.firstOrNull { it.first == pkg }?.second
+                ?: try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
+            UpiApp(pkg, label + if (pkg == last) " · worked last time" else "")
+        }
+}
+
+private fun qrBitmap(text: String, size: Int = 720): android.graphics.Bitmap {
+    val m = com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, size, size)
+    val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.RGB_565)
+    for (x in 0 until size) for (y in 0 until size) bmp.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+    return bmp
+}
+
+/** Pays the owner via a UPI app (or QR code), then records the payment in the ledger. */
 @Composable
 fun PayDialog(d: AppData, r: Resident, kind: EntryKind, suggested: Long, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val store = LocalStore.current
     val p = d.property!!
     var amount by remember { mutableStateOf(suggested.coerceAtLeast(0).toString()) }
-    var askUtr by remember { mutableStateOf(false) }
+    var step by remember { mutableStateOf("choose") }   // choose | qr | utr
     var utr by remember { mutableStateOf("") }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var tried by remember { mutableStateOf<UpiApp?>(null) }
     val txnRef = remember { "PG" + System.currentTimeMillis() }
     val what = if (kind == EntryKind.PAYMENT) "Rent" else "Deposit"
+    val payee = p.upiName.ifBlank { p.name }
+    val a = amount.toLongOrNull() ?: 0
+    val uri = Upi.uri(p.upiId, payee, a, "$what ${r.regNo} Room ${d.room(r.roomId)?.number ?: ""}", txnRef)
+    val apps = remember(uri) { upiApps(ctx, uri) }
 
     fun record(status: PayStatus, ref: String, note: String) {
-        val a = amount.toLongOrNull() ?: 0
         store.tryUpdate(ctx) { Ops.recordPayment(it, r.id, kind, a, "UPI", ref, LocalDate.now(), status, note) }
     }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        val response = res.data?.getStringExtra("response") ?: res.data?.extras?.keySet()?.joinToString("&") { k -> "$k=${res.data?.extras?.get(k)}" }
+        val extras = res.data?.extras
+        val response = res.data?.getStringExtra("response")
+            ?: extras?.keySet()?.joinToString("&") { k -> "$k=${extras.get(k)}" }
         val result = Upi.parse(response)
-        when {
-            result.status == Upi.Status.SUCCESS -> {
+        val app = tried
+        when (result.status) {
+            Upi.Status.SUCCESS -> {
+                app?.pkg?.let { ctx.getSharedPreferences("session", 0).edit().putString("upiApp", it).apply() }
                 record(PayStatus.CONFIRMED, result.reference, "$what paid via UPI"); ctx.toast("Payment successful"); onDone()
             }
-            result.status == Upi.Status.SUBMITTED -> {
+            Upi.Status.SUBMITTED -> {
                 record(PayStatus.PENDING, result.reference, "$what paid via UPI (processing)"); ctx.toast("Payment is processing — the owner will confirm it"); onDone()
             }
-            result.status == Upi.Status.FAILURE -> { ctx.toast("Payment failed or was cancelled"); }
-            res.resultCode == Activity.RESULT_CANCELED && response.isNullOrBlank() -> askUtr = true
-            else -> askUtr = true
+            Upi.Status.FAILURE -> problem = "The payment didn't go through in ${app?.label?.substringBefore(" ·") ?: "the UPI app"}. " +
+                "Try another app below, or use the QR code. No money is taken for a failed payment."
+            Upi.Status.UNKNOWN -> problem = "${app?.label?.substringBefore(" ·") ?: "The UPI app"} didn't say whether it worked. " +
+                "If money left your account, tap “Already paid? Enter UTR”. Otherwise try another app or the QR code."
         }
     }
 
-    if (!askUtr) AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text("Pay $what") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("To ${p.upiName.ifBlank { p.name }} • ${p.upiId}", style = MaterialTheme.typography.bodySmall, color = Muted)
-                Input(amount, { amount = it.filter(Char::isDigit).take(7) }, "Amount", keyboard = KeyboardType.Number, prefix = "₹ ")
-                Text("Opens your UPI app (GPay, PhonePe, Paytm, BHIM…). The payment is added to your ledger automatically.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                TextButton(onClick = { askUtr = true }) { Text("Already paid another way? Enter UTR") }
-            }
-        },
-        confirmButton = {
-            TextButton(modifier = Modifier.testTag("upipay"), onClick = {
-                val a = amount.toLongOrNull() ?: 0
-                if (a <= 0) { ctx.toast("Enter an amount"); return@TextButton }
-                val room = d.room(r.roomId)?.number ?: ""
-                val uri = Upi.uri(p.upiId, p.upiName.ifBlank { p.name }, a, "$what ${r.regNo} Room $room", txnRef)
-                try { launcher.launch(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) }
-                catch (e: ActivityNotFoundException) { ctx.toast("No UPI app found on this phone"); askUtr = true }
-            }) { Text("Pay with UPI", fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } },
-    ) else AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text("Report a payment") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("If the money left your account, enter the 12-digit UTR / reference from your UPI app. The owner will confirm it.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                Input(amount, { amount = it.filter(Char::isDigit).take(7) }, "Amount", keyboard = KeyboardType.Number, prefix = "₹ ")
-                Input(utr, { utr = it.trim() }, "UTR / reference number")
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                if (utr.length < 6) { ctx.toast("Enter the reference number"); return@TextButton }
-                record(PayStatus.PENDING, utr, "$what payment (reported by resident)"); ctx.toast("Sent to the owner for confirmation"); onDone()
-            }) { Text("Submit") }
-        },
-        dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } },
-    )
+    fun launch(app: UpiApp) {
+        if (a <= 0) { ctx.toast("Enter an amount"); return }
+        problem = null; tried = app
+        val i = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply { app.pkg?.let { setPackage(it) } }
+        try { launcher.launch(i) } catch (e: ActivityNotFoundException) {
+            problem = if (app.pkg == null) "No UPI app found on this phone. Use the QR code, or pay another way and enter the UTR." else "${app.label} couldn't open this payment. Try another app."
+        }
+    }
+
+    when (step) {
+        "choose" -> AlertDialog(
+            onDismissRequest = onDone,
+            title = { Text("Pay $what") },
+            text = {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("To $payee · ${p.upiId}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Input(amount, { amount = it.filter(Char::isDigit).take(7) }, "Amount", keyboard = KeyboardType.Number, prefix = "₹ ")
+                    if (problem != null) Text(problem!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    apps.forEach { app ->
+                        androidx.compose.material3.OutlinedButton(onClick = { launch(app) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                            Text("Pay with ${app.label}", modifier = Modifier.weight(1f))
+                        }
+                    }
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { launch(UpiApp(null, "your UPI app")) }, modifier = Modifier.fillMaxWidth().testTag("upipay"), shape = RoundedCornerShape(14.dp),
+                    ) { Text(if (apps.isEmpty()) "Pay with UPI" else "Choose another UPI app", modifier = Modifier.weight(1f)) }
+                    if (apps.any { it.pkg == Upi.GPAY }) Text("Google Pay sometimes refuses payments to people from other apps — PhonePe, Paytm or BHIM usually work.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Row {
+                        TextButton(onClick = { if (a > 0) step = "qr" else ctx.toast("Enter an amount") }) { Text("Show QR code") }
+                        TextButton(onClick = { step = "utr" }) { Text("Already paid? Enter UTR") }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } },
+        )
+        "qr" -> AlertDialog(
+            onDismissRequest = onDone,
+            title = { Text("Scan to pay ${Fmt.money(a)}") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val bmp = remember(uri) { qrBitmap(uri) }
+                    androidx.compose.foundation.Image(bmp.asImageBitmap(), "UPI QR code", Modifier.fillMaxWidth().aspectRatio(1f))
+                    Text("Scan with any UPI app — from another phone, or take a screenshot and use “scan from gallery”. Then enter the UTR so the owner can confirm it.",
+                        style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+            },
+            confirmButton = { TextButton(onClick = { step = "utr" }) { Text("I've paid — enter UTR") } },
+            dismissButton = { TextButton(onClick = { step = "choose" }) { Text("Back") } },
+        )
+        else -> AlertDialog(
+            onDismissRequest = onDone,
+            title = { Text("Report a payment") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Enter the 12-digit UTR / UPI reference from your payment app. The owner will confirm it.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Input(amount, { amount = it.filter(Char::isDigit).take(7) }, "Amount", keyboard = KeyboardType.Number, prefix = "₹ ")
+                    Input(utr, { utr = it.trim() }, "UTR / reference number")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (utr.length < 6) { ctx.toast("Enter the reference number"); return@TextButton }
+                    if (a <= 0) { ctx.toast("Enter an amount"); return@TextButton }
+                    record(PayStatus.PENDING, utr, "$what payment (reported by resident)"); ctx.toast("Sent to the owner for confirmation"); onDone()
+                }) { Text("Submit") }
+            },
+            dismissButton = { TextButton(onClick = { step = "choose" }) { Text("Back") } },
+        )
+    }
 }
 
 @Composable

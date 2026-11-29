@@ -78,13 +78,38 @@ import com.pgmanager.app.util.Fmt
 import com.pgmanager.app.util.toast
 import kotlinx.coroutines.launch
 
-/** Signs in with Google; shows a toast on failure. Returns true when signed in. */
-suspend fun googleSignIn(activity: Activity): Boolean = try {
-    Cloud.signInWithGoogle(activity); true
+/** Signs in with Google. Returns null when signed in, "" when the user cancelled, otherwise what went wrong. */
+suspend fun googleSignIn(activity: Activity): String? = try {
+    Cloud.signInWithGoogle(activity); null
 } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
-    false
+    ""
 } catch (e: Exception) {
-    activity.toast(e.message ?: "Sign-in failed"); false
+    android.util.Log.e("PGCloud", "Google sign-in failed", e)
+    val why = e.message?.takeIf { it.isNotBlank() } ?: "no details"
+    "${e.javaClass.simpleName}: $why"
+}
+
+@Composable
+fun SignInErrorDialog(error: String, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Google sign-in didn't work") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text("Common causes: the app's SHA-1 isn't added in Firebase (Project settings → your Android app), Google isn't enabled under Authentication → Sign-in method, or there's no Google account on this phone.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("sign-in error", error)); ctx.toast("Copied")
+            }) { Text("Copy error") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+    )
 }
 
 @Composable
@@ -95,6 +120,7 @@ fun HomeScreen() {
     val scope = rememberCoroutineScope()
     var signedIn by remember { mutableStateOf(Cloud.user != null) }
     var busy by remember { mutableStateOf(false) }
+    var signInError by remember { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     var mine by remember { mutableStateOf<List<Property>?>(null) }
     var stays by remember { mutableStateOf<List<Cloud.Link>>(emptyList()) }
@@ -138,12 +164,17 @@ fun HomeScreen() {
                 PrimaryButton(if (busy) "Signing in…" else "Continue with Google", {
                     if (busy) return@PrimaryButton
                     busy = true
-                    scope.launch { if (googleSignIn(ctx as Activity)) signedIn = true; busy = false }
+                    scope.launch {
+                        val err = googleSignIn(ctx as Activity)
+                        if (err == null) signedIn = true else if (err.isNotEmpty()) signInError = err
+                        busy = false
+                    }
                 })
                 Text("Owners, residents and people booking a room all sign in with Google.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 Spacer(Modifier.height(4.dp))
                 HomeCard(Icons.Outlined.Search, "Browse rooms", "See PGs with free beds — no sign-in needed", Info, InfoSoft) { nav.go(Screen.Marketplace) }
                 HomeCard(Icons.Outlined.Storefront, "Try the demo", "A sample PG on this phone, offline", AmberInk, AmberSoft) { session.useLocal(); nav.go(Screen.Welcome) }
+                signInError?.let { SignInErrorDialog(it) { signInError = null } }
             } else if (mine == null) {
                 Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             } else {
@@ -177,6 +208,7 @@ fun HomeScreen() {
                 SectionTitle("More")
                 HomeCard(Icons.Outlined.Search, "Find a room", "Browse PGs and hostels with free beds", Info, InfoSoft) { nav.go(Screen.Marketplace) }
                 HomeCard(Icons.Outlined.Add, if (mine!!.isEmpty()) "List your PG" else "Add another PG", "Manage admissions, rent and rooms", AmberInk, AmberSoft) { nav.go(Screen.CloudSetup) }
+                HomeCard(Icons.Outlined.Storefront, "Try the demo", "A sample PG on this phone, offline", AmberInk, AmberSoft) { session.useLocal(); nav.go(Screen.Welcome) }
                 TextButton(onClick = { refresh++ }) { Text("Refresh") }
             }
         }

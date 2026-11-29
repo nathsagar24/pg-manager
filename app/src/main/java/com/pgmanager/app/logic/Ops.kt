@@ -20,6 +20,8 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
 /** All changes to the data, as pure functions (easy to unit test). */
+const val DEMO_UPI = "nathbibhuti123@okicici"
+
 object Ops {
     fun now(): String = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES).toString()
 
@@ -170,7 +172,7 @@ object Ops {
     fun demo(today: LocalDate): AppData {
         val p = Property(
             name = "UrbanSpace Living", address = "Near Six Mile, GS Road", city = "Guwahati, Assam",
-            phone = "9181022331", email = "urbanspaceliving@gmail.com", upiId = "urbanspace@okaxis",
+            phone = "9181022331", email = "urbanspaceliving@gmail.com", upiId = DEMO_UPI,
             upiName = "UrbanSpace Living", ownerPin = "1234", regPrefix = "US",
         )
         val rooms = listOf(
