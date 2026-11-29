@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "62605863897-im2l81nru74fqd75q5g5fnd43bbim2tn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pgmanager.app",
+            "certificate_hash": "c594bb82a44a76994b47663cf86e0eb6908d2f70"
+          }
+        },
+        {
           "client_id": "62605863897-5cosbgearoo797235ug4t94pojg2r0ft.apps.googleusercontent.com",
           "client_type": 3
         }
