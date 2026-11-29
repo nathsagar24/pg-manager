@@ -268,8 +268,7 @@ class DemoVideo {
             sign("Resident signature")
             sign("Owner / Representative signature")
             tap("Complete checkout", 2200)
-            pause(1500)
-            tapDesc("Back")
+            pause(1500)   // back on the dashboard
             tapDesc("Sign out")
         }
         scene("Resident: pay rent by scanning the QR") {
