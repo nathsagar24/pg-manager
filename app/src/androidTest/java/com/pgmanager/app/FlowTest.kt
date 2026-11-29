@@ -366,11 +366,10 @@ class FlowTest {
         clickTag("tab:Rooms")
         click("102")
         waitText("Room photos")
-        rule.onAllNodesWithText("Room photos").onFirst().performScrollTo()
-        shot("43c-room-before-photo")
+        rule.onAllNodesWithText("Save room").onFirst().performScrollTo()   // brings the photo row fully on screen
         clickTag("addphotos")
-        try { rule.waitUntil(8000) { rule.onAllNodesWithContentDescription("Remove photo").fetchSemanticsNodes().isNotEmpty() } }
-        catch (e: Throwable) { shot("FAIL-room-photo"); throw e }
+        rule.waitUntil(8000) { rule.onAllNodesWithContentDescription("Remove photo").fetchSemanticsNodes().isNotEmpty() }
+        shot("43c-room-photo-added")
         click("Save room")
         waitText("Beds free")
         assertEquals(1, store.data.value.property!!.photos.size)
