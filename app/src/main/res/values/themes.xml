@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.PGManager" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="bg">#FFF7F6F2</color>
+    <color name="brand">#FF0F5E56</color>
+</resources>
