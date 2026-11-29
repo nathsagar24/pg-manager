@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pgmanager.app.LogicTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-29T22:22:37" hostname="runnervm3lb7s" time="0.073">
+  <properties/>
+  <testcase name="roomCannotBeOverfilled" classname="com.pgmanager.app.LogicTest" time="0.003"/>
+  <testcase name="rentAccruesMonthlyAndLateFeeOnlyWhenUnpaid" classname="com.pgmanager.app.LogicTest" time="0.005"/>
+  <testcase name="settlementRefundsAfterDuesAndDeductions" classname="com.pgmanager.app.LogicTest" time="0.002"/>
+  <testcase name="validation" classname="com.pgmanager.app.LogicTest" time="0.002"/>
+  <testcase name="depositForfeitedWithoutNoticeUnlessWaived" classname="com.pgmanager.app.LogicTest" time="0.003"/>
+  <testcase name="demoDataSurvivesJsonRoundTrip" classname="com.pgmanager.app.LogicTest" time="0.044"/>
+  <testcase name="admissionCreatesDepositAndFirstRent" classname="com.pgmanager.app.LogicTest" time="0.001"/>
+  <testcase name="firstMonthIsProRated" classname="com.pgmanager.app.LogicTest" time="0.0"/>
+  <testcase name="bookingReservesBedAndConvertsOnAdmission" classname="com.pgmanager.app.LogicTest" time="0.001"/>
+  <testcase name="pendingPaymentsDontCountUntilConfirmed" classname="com.pgmanager.app.LogicTest" time="0.001"/>
+  <testcase name="upiLinkAndResponse" classname="com.pgmanager.app.LogicTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

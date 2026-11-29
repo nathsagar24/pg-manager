@@ -1,0 +1,11 @@
+01|Start the demo
+02|Owner dashboard
+03|Residents and ledger
+04|Confirm a payment
+05|Rooms and photos
+06|Booking → admission
+07|Complaints
+08|Checkout and deposit
+09|Resident pays by QR
+10|Resident complaint
+11|Find and book a room
