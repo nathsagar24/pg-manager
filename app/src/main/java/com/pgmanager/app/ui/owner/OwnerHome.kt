@@ -262,7 +262,7 @@ private fun Dashboard(d: AppData, p: Property, goTab: (Int) -> Unit) {
                 rows += {
                     AttentionRow(Icons.Outlined.CurrencyRupee, AmberInk, AmberSoft, "Confirm ${Fmt.money(e.amount)} from ${names[e.residentId]?.split(" ")?.first() ?: "resident"}",
                         listOf(e.method, e.reference).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Reported by resident" }) {
-                        TextButton(onClick = { store.update { Ops.setPaymentStatus(it, e.id, PayStatus.CONFIRMED) } }, modifier = Modifier.testTag("confirm:${e.id}")) { Text("Confirm received") }
+                        TextButton(onClick = { store.update { Ops.setPaymentStatus(it, e.id, PayStatus.CONFIRMED) } }, modifier = Modifier.testTag("confirm:${e.id}")) { Text("Confirm") }
                     }
                 }
             }
