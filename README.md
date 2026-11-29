@@ -1,6 +1,6 @@
-# PG Manager
+# RentNest
 
-An Android app for running a PG or hostel: admissions with documents and a signed agreement, rent collection by UPI with a ledger, complaints, room vacancies and bookings, and a checkout process with deposit settlement.
+RentNest (Android, package `com.pgmanager.app`) is an app for finding and running PGs and hostels: admissions with documents and a signed agreement, rent collection by UPI with a ledger, complaints, room vacancies and bookings, and a checkout process with deposit settlement.
 
 The admission form and checkout checklist follow the UrbanSpace forms (resident information, occupation & verification, emergency contact, accommodation details, rules & regulations, consent; and the four checkout sections, settlement summary and acknowledgement).
 

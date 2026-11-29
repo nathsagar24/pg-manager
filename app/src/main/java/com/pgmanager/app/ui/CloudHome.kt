@@ -126,7 +126,7 @@ fun HomeScreen() {
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                Text(if (user != null) "Hi, ${user.displayName?.split(" ")?.firstOrNull() ?: "there"}" else "PG Manager", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(if (user != null) "Hi, ${user.displayName?.split(" ")?.firstOrNull() ?: "there"}" else "RentNest", style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 Text(
                     if (user != null) user.email ?: "" else "Find a room, or run your PG — rent, residents and complaints in one place.",
                     color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp),

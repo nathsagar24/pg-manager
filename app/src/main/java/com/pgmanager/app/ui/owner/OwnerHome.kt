@@ -286,7 +286,7 @@ private fun Dashboard(d: AppData, p: Property, goTab: (Int) -> Unit) {
                 rows += {
                     AttentionRow(Icons.Outlined.Schedule, Brand, BrandSoft, "${r.fullName} owes ${Fmt.money(b.dues)}", "Room ${d.room(r.roomId)?.number} · rent due by the ${p.rentDueDay}${Billing.ordinal(p.rentDueDay)}", { nav.go(Screen.ResidentDetail(r.id)) }) {
                         TextButton(onClick = {
-                            ctx.whatsapp(r.phone, "Hi ${r.fullName.split(" ").first()}, a gentle reminder from ${p.name}: ${Fmt.money(b.dues)} is due. You can pay in the PG Manager app or to UPI ${p.upiId}. Thank you!")
+                            ctx.whatsapp(r.phone, "Hi ${r.fullName.split(" ").first()}, a gentle reminder from ${p.name}: ${Fmt.money(b.dues)} is due. You can pay in the RentNest app or to UPI ${p.upiId}. Thank you!")
                         }) { Text("Remind") }
                     }
                 }

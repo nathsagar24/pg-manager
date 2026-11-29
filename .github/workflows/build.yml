@@ -58,7 +58,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PGManager-apk
+          name: RentNest-apk
           path: app/build/outputs/apk/release/app-release.apk
 
       - name: Enable KVM
@@ -82,7 +82,7 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/out && cp -r e2e-out /tmp/out/ 2>/dev/null || true
-          cp app/build/outputs/apk/release/app-release.apk /tmp/out/PGManager.apk 2>/dev/null || true
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/RentNest.apk 2>/dev/null || true
           cp -r app/build/test-results /tmp/out/unit-tests 2>/dev/null || true
           cp -r app/build/reports/tests /tmp/out/unit-test-report 2>/dev/null || true
           echo "run=${{ github.run_id }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/out/RUN.txt
@@ -96,5 +96,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v1.0.${{ github.run_number }}"
-          cp app/build/outputs/apk/release/app-release.apk PGManager.apk
-          gh release create "$TAG" PGManager.apk --title "PG Manager $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
+          cp app/build/outputs/apk/release/app-release.apk RentNest.apk
+          gh release create "$TAG" RentNest.apk --title "RentNest $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest

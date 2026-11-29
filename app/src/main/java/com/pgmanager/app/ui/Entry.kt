@@ -85,7 +85,7 @@ fun WelcomeScreen(data: AppData) {
                     Icon(Icons.Outlined.Apartment, null, tint = Amber, modifier = Modifier.size(30.dp))
                 }
                 Spacer(Modifier.height(20.dp))
-                Text(p?.name ?: "PG Manager", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(p?.name ?: "RentNest", style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 Text(
                     if (p != null) listOf(p.address, p.city).filter { it.isNotBlank() }.joinToString(", ")
                     else "Run your PG or hostel from your phone — admissions, rent, complaints and checkouts in one place.",
