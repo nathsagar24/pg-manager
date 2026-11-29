@@ -1,5 +1,21 @@
 package com.pgmanager.app.ui.owner
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.pgmanager.app.ui.components.IconBadge
+import com.pgmanager.app.ui.theme.AmberInk
+import com.pgmanager.app.ui.theme.Line
+import com.pgmanager.app.ui.theme.Plum
+import com.pgmanager.app.ui.theme.PlumSoft
+import com.pgmanager.app.ui.theme.Track
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,91 +173,133 @@ fun OwnerHome(data: AppData) {
 private val listPad = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp)
 
 @Composable
+private fun OccupancyRing(occupied: Int, total: Int) {
+    val frac = if (total == 0) 0f else occupied.toFloat() / total
+    Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 11.dp.toPx()
+            val inset = stroke / 2
+            val arc = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+            val tl = androidx.compose.ui.geometry.Offset(inset, inset)
+            drawArc(Track, 0f, 360f, false, tl, arc, style = Stroke(stroke))
+            drawArc(Brand, -90f, 360f * frac, false, tl, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$occupied/$total", style = MaterialTheme.typography.titleLarge)
+            Text("beds", style = MaterialTheme.typography.labelSmall, color = Muted)
+        }
+    }
+}
+
+@Composable
+private fun AttentionRow(icon: ImageVector, tint: Color, bg: Color, title: String, sub: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Muted) }) {
+    Row(
+        Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(icon, tint, bg, 42.dp)
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+        trailing()
+    }
+}
+
+@Composable
 private fun Dashboard(d: AppData, p: Property, goTab: (Int) -> Unit) {
     val nav = LocalNav.current
+    val store = LocalStore.current
     val ctx = LocalContext.current
     val current = d.currentResidents
     val beds = d.rooms.sumOf { it.beds }
-    val ym = YearMonth.now().toString()
+    val month = YearMonth.now()
+    val ym = month.toString()
     val collected = d.ledger.filter { it.status == PayStatus.CONFIRMED && (it.kind == EntryKind.PAYMENT || it.kind == EntryKind.DEPOSIT_PAID) && it.date.startsWith(ym) }.sumOf { it.amount }
     val dues = current.associateWith { Billing.balance(d.ledgerOf(it.id)) }.filter { it.value.dues > 0 }
     val pendingPays = d.ledger.filter { it.status == PayStatus.PENDING }
-    val openIssues = d.grievances.count { it.status != GrievanceStatus.RESOLVED }
+    val issues = d.grievances.filter { it.status != GrievanceStatus.RESOLVED }
     val pendingBookings = d.bookings.count { it.status == BookingStatus.PENDING }
     val onNotice = current.filter { it.status == ResidentStatus.NOTICE }
     val names = d.residents.associate { it.id to it.fullName }
+    val hour = java.time.LocalTime.now().hour
+    val greeting = when { hour < 12 -> "Good morning"; hour < 17 -> "Good afternoon"; else -> "Good evening" }
 
-    LazyColumn(contentPadding = listPad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(contentPadding = listPad, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item { Text(greeting, style = MaterialTheme.typography.bodyMedium, color = Muted) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile("Beds occupied", "${current.size}/$beds", Icons.Outlined.Bed, Brand, BrandSoft, Modifier.weight(1f)) { goTab(2) }
-                StatTile("Collected this month", Fmt.money(collected), Icons.Outlined.CurrencyRupee, Good, GoodSoft, Modifier.weight(1f)) { goTab(3) }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile("Pending dues", Fmt.money(dues.values.sumOf { it.dues }), Icons.Outlined.Warning, Bad, BadSoft, Modifier.weight(1f)) { goTab(1) }
-                StatTile("Open complaints", "$openIssues", Icons.Outlined.ReportProblem, Color(0xFF8A5A00), AmberSoft, Modifier.weight(1f)) { goTab(4) }
+            Panel(onClick = { goTab(3) }, padding = 20.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OccupancyRing(current.size, beds)
+                    Column(Modifier.weight(1f).padding(start = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column {
+                            Text("Collected in ${month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            Text(Fmt.money(collected), style = MaterialTheme.typography.headlineSmall, color = Brand)
+                        }
+                        Column {
+                            Text("Still due", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(Fmt.money(dues.values.sumOf { it.dues }), style = MaterialTheme.typography.titleMedium)
+                                if (dues.isNotEmpty()) Text("  from ${dues.size} resident${if (dues.size > 1) "s" else ""}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            }
+                        }
+                    }
+                }
             }
         }
         if (d.rooms.isEmpty()) item {
             Panel(color = AmberSoft) {
                 Text("Add your rooms", style = MaterialTheme.typography.titleMedium)
                 Text("Add rooms with their rent and deposit so you can admit residents and list vacancies.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 SecondaryButton("Add a room", { nav.go(Screen.RoomEdit()) }, icon = Icons.Outlined.Add)
             }
         }
-        if (pendingBookings > 0) item {
-            Panel(onClick = { nav.go(Screen.Bookings) }, color = InfoSoft) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.EventAvailable, null, tint = Info)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("$pendingBookings new booking request${if (pendingBookings > 1) "s" else ""}", style = MaterialTheme.typography.titleSmall)
-                        Text("Approve or decline room requests", style = MaterialTheme.typography.bodySmall, color = Muted)
+        item { SectionTitle("Needs your attention") }
+        item {
+            val rows = mutableListOf<@Composable () -> Unit>()
+            pendingPays.forEach { e ->
+                rows += {
+                    AttentionRow(Icons.Outlined.CurrencyRupee, AmberInk, AmberSoft, "Confirm ${Fmt.money(e.amount)} from ${names[e.residentId]?.split(" ")?.first() ?: "resident"}",
+                        listOf(e.method, e.reference).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Reported by resident" }) {
+                        TextButton(onClick = { store.update { Ops.setPaymentStatus(it, e.id, PayStatus.CONFIRMED) } }, modifier = Modifier.testTag("confirm:${e.id}")) { Text("Confirm received") }
                     }
-                    Text("View", color = Info, fontWeight = FontWeight.SemiBold)
                 }
             }
-        }
-        if (pendingPays.isNotEmpty()) {
-            item { SectionTitle("Payments to confirm") }
-            items(pendingPays, key = { it.id }) { e -> PendingPaymentCard(e, names[e.residentId]) }
-        }
-        if (onNotice.isNotEmpty()) {
-            item { SectionTitle("Leaving soon") }
-            items(onNotice, key = { "n" + it.id }) { r ->
-                Panel(onClick = { nav.go(Screen.ResidentDetail(r.id)) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(r.fullName, r.photo, 40.dp)
-                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                            Text(r.fullName, style = MaterialTheme.typography.titleSmall)
-                            Text("Room ${d.room(r.roomId)?.number} • leaving ${Fmt.date(r.plannedExit)}", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        }
+            if (pendingBookings > 0) rows += {
+                AttentionRow(Icons.Outlined.EventAvailable, Info, InfoSoft, "$pendingBookings new booking request${if (pendingBookings > 1) "s" else ""}", "Approve or decline room requests", { nav.go(Screen.Bookings) })
+            }
+            issues.sortedByDescending { it.priority == "High" }.take(3).forEach { g ->
+                rows += {
+                    AttentionRow(Icons.Outlined.Build, Bad, BadSoft, g.title + (d.resident(g.residentId)?.let { r -> " · ${d.room(r.roomId)?.number ?: ""}" } ?: ""),
+                        "${if (g.priority == "High") "High priority" else g.category} · ${g.status.label}", { nav.go(Screen.GrievanceDetail(g.id, asOwner = true)) })
+                }
+            }
+            onNotice.forEach { r ->
+                rows += {
+                    AttentionRow(Icons.Outlined.MeetingRoom, Plum, PlumSoft, "${r.fullName.split(" ").first()} leaves on ${Fmt.dateShort(r.plannedExit)}", "Room ${d.room(r.roomId)?.number} · notice served", { nav.go(Screen.ResidentDetail(r.id)) }) {
                         TextButton(onClick = { nav.go(Screen.Checkout(r.id)) }) { Text("Checkout") }
                     }
                 }
             }
-        }
-        item { SectionTitle("Rent due", action = if (dues.isNotEmpty()) "All residents" else null) { goTab(1) } }
-        if (dues.isEmpty()) item { Panel(color = GoodSoft) { Text("Everyone is paid up. 🎉", color = Good, fontWeight = FontWeight.Medium) } }
-        items(dues.entries.sortedByDescending { it.value.dues }.take(6), key = { "d" + it.key.id }) { (r, b) ->
-            Panel(onClick = { nav.go(Screen.ResidentDetail(r.id)) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(r.fullName, r.photo, 40.dp)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(r.fullName, style = MaterialTheme.typography.titleSmall)
-                        Text("Room ${d.room(r.roomId)?.number} • ${r.phone}", style = MaterialTheme.typography.bodySmall, color = Muted)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(Fmt.money(b.dues), color = Bad, fontWeight = FontWeight.Bold)
+            dues.entries.sortedByDescending { it.value.dues }.take(5).forEach { (r, b) ->
+                rows += {
+                    AttentionRow(Icons.Outlined.Schedule, Brand, BrandSoft, "${r.fullName} owes ${Fmt.money(b.dues)}", "Room ${d.room(r.roomId)?.number} · rent due by the ${p.rentDueDay}${Billing.ordinal(p.rentDueDay)}", { nav.go(Screen.ResidentDetail(r.id)) }) {
+                        TextButton(onClick = {
+                            ctx.whatsapp(r.phone, "Hi ${r.fullName.split(" ").first()}, a gentle reminder from ${p.name}: ${Fmt.money(b.dues)} is due. You can pay in the PG Manager app or to UPI ${p.upiId}. Thank you!")
+                        }) { Text("Remind") }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = {
-                        ctx.whatsapp(r.phone, "Hi ${r.fullName.split(" ").first()}, a gentle reminder from ${p.name}: ${Fmt.money(b.dues)} is due. You can pay from the PG Manager app or to UPI ${p.upiId}. Thank you!")
-                    }) { Text("WhatsApp reminder") }
+            }
+            Panel(padding = 18.dp) {
+                if (rows.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 10.dp)) {
+                    IconBadge(Icons.Outlined.CheckCircle, Good, GoodSoft, 42.dp)
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text("All caught up", style = MaterialTheme.typography.titleSmall)
+                        Text("Rent is paid and there's nothing to approve.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
                 }
+                rows.forEachIndexed { i, row -> if (i > 0) HorizontalDivider(color = Line); row() }
             }
         }
     }
@@ -325,7 +383,7 @@ private fun RoomsTab(d: AppData) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Bed ${r.bedNo}", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(end = 10.dp))
                             Text(r.fullName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                            if (r.status == ResidentStatus.NOTICE) Pill("Leaving ${Fmt.dateShort(r.plannedExit)}", Color(0xFF8A5A00), AmberSoft)
+                            if (r.status == ResidentStatus.NOTICE) Pill("Leaving ${Fmt.dateShort(r.plannedExit)}", com.pgmanager.app.ui.theme.AmberInk, AmberSoft)
                         }
                     }
                 }

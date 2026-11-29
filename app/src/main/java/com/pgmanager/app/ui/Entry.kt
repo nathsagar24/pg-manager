@@ -76,7 +76,7 @@ fun WelcomeScreen(data: AppData) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(
             Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(BrandDark, Brand)))
+                .background(Brand)
                 .statusBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 32.dp)
         ) {
@@ -104,7 +104,7 @@ fun WelcomeScreen(data: AppData) {
             } else {
                 Text("Continue as", style = MaterialTheme.typography.titleMedium)
                 RoleCard(Icons.Outlined.Storefront, "Owner / Manager", "Admissions, rent, rooms, complaints, checkouts", Brand, BrandSoft) { nav.go(Screen.OwnerLogin) }
-                RoleCard(Icons.Outlined.Person, "Resident", "Pay rent, see your ledger, raise a complaint", Color(0xFF8A5A00), AmberSoft) { nav.go(Screen.ResidentLogin) }
+                RoleCard(Icons.Outlined.Person, "Resident", "Pay rent, see your ledger, raise a complaint", com.pgmanager.app.ui.theme.AmberInk, AmberSoft) { nav.go(Screen.ResidentLogin) }
                 RoleCard(Icons.Outlined.Search, "Looking for a room", "See vacancies and book a bed", Info, InfoSoft) { nav.go(Screen.Vacancies) }
             }
         }
@@ -241,7 +241,7 @@ fun ResidentLoginScreen(data: AppData) {
     var phone by remember { mutableStateOf("") }
     AppScaffold("Resident sign-in", onBack = { nav.back() }) { pad ->
         Column(Modifier.padding(pad).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            IconBadge(Icons.Outlined.Person, Color(0xFF8A5A00), AmberSoft, 56.dp)
+            IconBadge(Icons.Outlined.Person, com.pgmanager.app.ui.theme.AmberInk, AmberSoft, 56.dp)
             Text("Enter the mobile number you gave at admission", style = MaterialTheme.typography.titleMedium)
             Input(phone, { phone = it }, "Mobile number", keyboard = KeyboardType.Phone, prefix = "+91 ")
             PrimaryButton("Continue", onClick = {

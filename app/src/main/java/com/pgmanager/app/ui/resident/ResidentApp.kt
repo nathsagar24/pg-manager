@@ -146,24 +146,24 @@ private fun HomeTab(d: AppData, r: Resident, goTab: (Int) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                    .background(Brush.linearGradient(listOf(BrandDark, Brand))).padding(20.dp)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                    .background(Brand).padding(24.dp)
             ) {
                 Column {
-                    Text(if (bal.dues > 0) "Amount due" else "You're all paid up", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+                    Text(if (bal.dues > 0) "Amount due" else "You're all paid up", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
                     Text(Fmt.money(bal.dues.coerceAtLeast(0)), style = Amount, color = Color.White, modifier = Modifier.testTag("dues"))
                     Text(
                         if (bal.dues > 0) "Pay by ${Fmt.date(due.toString())} to avoid a ${Fmt.money(p.lateFee)} late fine" else "Next rent of ${Fmt.money(r.monthlyRent)} is due by the ${p.rentDueDay}${Billing.ordinal(p.rentDueDay)}",
                         color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall,
                     )
-                    if (bal.pending > 0) Text("${Fmt.money(bal.pending)} waiting for owner confirmation", color = Amber, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                    if (bal.pending > 0) Text("${Fmt.money(bal.pending)} waiting for owner confirmation", color = Color(0xFFF3E2B8), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
                     if (r.status != ResidentStatus.CHECKED_OUT && bal.dues > 0) {
                         Spacer(Modifier.height(14.dp))
                         androidx.compose.material3.Button(
                             onClick = { payFor = EntryKind.PAYMENT },
-                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Color(0xFF2B1D00)),
-                            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().height(50.dp).testTag("payrent"),
-                        ) { Text("Pay ${Fmt.money(bal.dues)} via UPI", fontWeight = FontWeight.Bold) }
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Amber, contentColor = MaterialTheme.colorScheme.onSurface),
+                            shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().height(54.dp).testTag("payrent"),
+                        ) { Text("Pay ${Fmt.money(bal.dues)} with UPI", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall) }
                     }
                 }
             }
@@ -176,18 +176,28 @@ private fun HomeTab(d: AppData, r: Resident, goTab: (Int) -> Unit) {
             }
         }
         item {
-            Panel {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Panel(Modifier.weight(1f)) {
+                    Text("Deposit held", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Text(Fmt.money(bal.depositHeld), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp))
+                }
+                Panel(Modifier.weight(1f)) {
+                    Text(if (r.status == ResidentStatus.NOTICE) "Leaving on" else "Next rent due", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    val next = if (LocalDate.now().isAfter(due)) Billing.dueDate(java.time.YearMonth.now().plusMonths(1), p) else due
+                    Text(if (r.status == ResidentStatus.NOTICE) Fmt.dateShort(r.plannedExit) else Fmt.dateShort(next.toString()), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+        item {
+            Panel(padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Room ${room?.number} • Bed ${r.bedNo}", style = MaterialTheme.typography.titleMedium)
-                        Text("${room?.type?.label} • since ${Fmt.date(r.admissionDate)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    com.pgmanager.app.ui.components.IconBadge(Icons.Outlined.Home, Brand, BrandSoft, 42.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text("Room ${room?.number} · Bed ${r.bedNo}", style = MaterialTheme.typography.titleSmall)
+                        Text("${room?.type?.label} · ${Fmt.money(r.monthlyRent)}/month · since ${Fmt.dateShort(r.admissionDate)}", style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
                     ResidentStatusPill(r.status)
                 }
-                Spacer(Modifier.height(8.dp))
-                KeyValue("Monthly rent", Fmt.money(r.monthlyRent))
-                KeyValue("Deposit held by PG", Fmt.money(bal.depositHeld))
-                if (r.status == ResidentStatus.NOTICE) KeyValue("Leaving on", Fmt.date(r.plannedExit))
             }
         }
         item {
@@ -198,7 +208,7 @@ private fun HomeTab(d: AppData, r: Resident, goTab: (Int) -> Unit) {
         }
         val recent = d.ledgerOf(r.id).sortedByDescending { it.date }.take(4)
         if (recent.isNotEmpty()) {
-            item { SectionTitle("Recent activity", action = "See all") { goTab(1) } }
+            item { SectionTitle("Recent", action = "See all") { goTab(1) } }
             item { LedgerList(recent) }
         }
     }

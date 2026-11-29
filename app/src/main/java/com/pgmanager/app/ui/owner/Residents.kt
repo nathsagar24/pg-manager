@@ -160,7 +160,7 @@ fun ResidentDetailScreen(d: AppData, id: String) {
     if (withdraw) ConfirmDialog("Withdraw notice?", "${r.fullName} will stay on as an active resident.", "Withdraw", { store.update { Ops.withdrawNotice(it, r.id) } }, { withdraw = false })
 }
 
-private val Color8A = androidx.compose.ui.graphics.Color(0xFF8A5A00)
+private val Color8A = com.pgmanager.app.ui.theme.AmberInk
 
 @Composable
 fun NoticeDialog(noticeDays: Int, onDismiss: () -> Unit, onSave: (LocalDate, LocalDate) -> Unit) {

@@ -70,11 +70,11 @@ fun LedgerRow(e: LedgerEntry, who: String? = null, trailing: @Composable () -> U
     val (icon, tint, bg) = when (e.kind) {
         EntryKind.RENT -> Triple(Icons.Outlined.Home, Brand, BrandSoft)
         EntryKind.LATE_FEE -> Triple(Icons.Outlined.ReportProblem, Bad, BadSoft)
-        EntryKind.CHARGE -> Triple(Icons.Outlined.Bolt, Color(0xFF8A5A00), AmberSoft)
+        EntryKind.CHARGE -> Triple(Icons.Outlined.Bolt, com.pgmanager.app.ui.theme.AmberInk, AmberSoft)
         EntryKind.PAYMENT, EntryKind.DEPOSIT_PAID -> Triple(Icons.Outlined.CallReceived, Good, GoodSoft)
         EntryKind.DEPOSIT_DUE -> Triple(Icons.Outlined.Savings, Info, InfoSoft)
         EntryKind.DEPOSIT_REFUND -> Triple(Icons.Outlined.Undo, Info, InfoSoft)
-        EntryKind.DEPOSIT_ADJUST, EntryKind.DEPOSIT_DEDUCTION -> Triple(Icons.Outlined.AccountBalance, Muted, Color(0xFFF0EEE8))
+        EntryKind.DEPOSIT_ADJUST, EntryKind.DEPOSIT_DEDUCTION -> Triple(Icons.Outlined.AccountBalance, Muted, com.pgmanager.app.ui.theme.Track)
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon, tint, bg, 38.dp)
@@ -82,7 +82,7 @@ fun LedgerRow(e: LedgerEntry, who: String? = null, trailing: @Composable () -> U
             Text(e.note.ifBlank { e.kind.label }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             val sub = listOfNotNull(who, Fmt.date(e.date), e.method.ifBlank { null }, e.reference.ifBlank { null }).joinToString(" • ")
             Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted)
-            if (e.status == PayStatus.PENDING) Pill("Awaiting confirmation", Color(0xFF8A5A00), AmberSoft, Modifier.padding(top = 4.dp))
+            if (e.status == PayStatus.PENDING) Pill("Awaiting confirmation", com.pgmanager.app.ui.theme.AmberInk, AmberSoft, Modifier.padding(top = 4.dp))
             if (e.status == PayStatus.REJECTED) Pill("Not received", Bad, BadSoft, Modifier.padding(top = 4.dp))
             trailing()
         }
@@ -113,23 +113,23 @@ fun LedgerList(entries: List<LedgerEntry>, names: Map<String, String>? = null) {
 @Composable
 fun statusColors(s: GrievanceStatus) = when (s) {
     GrievanceStatus.OPEN -> Bad to BadSoft
-    GrievanceStatus.IN_PROGRESS -> Color(0xFF8A5A00) to AmberSoft
+    GrievanceStatus.IN_PROGRESS -> com.pgmanager.app.ui.theme.AmberInk to AmberSoft
     GrievanceStatus.RESOLVED -> Good to GoodSoft
 }
 
 @Composable
 fun ResidentStatusPill(s: ResidentStatus) = when (s) {
     ResidentStatus.ACTIVE -> Pill(s.label, Good, GoodSoft)
-    ResidentStatus.NOTICE -> Pill(s.label, Color(0xFF8A5A00), AmberSoft)
-    ResidentStatus.CHECKED_OUT -> Pill(s.label, Muted, Color(0xFFF0EEE8))
+    ResidentStatus.NOTICE -> Pill(s.label, com.pgmanager.app.ui.theme.AmberInk, AmberSoft)
+    ResidentStatus.CHECKED_OUT -> Pill(s.label, Muted, com.pgmanager.app.ui.theme.Track)
 }
 
 @Composable
 fun BookingStatusPill(s: BookingStatus) = when (s) {
-    BookingStatus.PENDING -> Pill(s.label, Color(0xFF8A5A00), AmberSoft)
+    BookingStatus.PENDING -> Pill(s.label, com.pgmanager.app.ui.theme.AmberInk, AmberSoft)
     BookingStatus.APPROVED -> Pill(s.label, Good, GoodSoft)
     BookingStatus.ADMITTED -> Pill(s.label, Brand, BrandSoft)
-    else -> Pill(s.label, Muted, Color(0xFFF0EEE8))
+    else -> Pill(s.label, Muted, com.pgmanager.app.ui.theme.Track)
 }
 
 @Composable
@@ -170,7 +170,7 @@ fun RoomCard(d: AppData, room: Room, showOccupancy: Boolean, onClick: () -> Unit
         }
         if (room.amenities.isNotEmpty()) {
             FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                room.amenities.forEach { Pill(it, Muted, Color(0xFFF0EEE8)) }
+                room.amenities.forEach { Pill(it, Muted, com.pgmanager.app.ui.theme.Track) }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -178,14 +178,14 @@ fun RoomCard(d: AppData, room: Room, showOccupancy: Boolean, onClick: () -> Unit
             LinearProgressIndicator(
                 progress = { if (room.beds == 0) 0f else occupied.toFloat() / room.beds },
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                color = if (free == 0) Amber else Brand, trackColor = Color(0xFFEDEAE3),
+                color = if (free == 0) Amber else Brand, trackColor = com.pgmanager.app.ui.theme.Track,
             )
             Row(Modifier.padding(top = 6.dp)) {
                 Text("$occupied of ${room.beds} occupied", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.weight(1f))
                 when {
                     free > 0 && room.listed -> Pill("$free free • listed", Good, GoodSoft)
-                    free > 0 -> Pill("$free free • not listed", Color(0xFF8A5A00), AmberSoft)
-                    else -> Pill("Full", Muted, Color(0xFFF0EEE8))
+                    free > 0 -> Pill("$free free • not listed", com.pgmanager.app.ui.theme.AmberInk, AmberSoft)
+                    else -> Pill("Full", Muted, com.pgmanager.app.ui.theme.Track)
                 }
             }
         } else {

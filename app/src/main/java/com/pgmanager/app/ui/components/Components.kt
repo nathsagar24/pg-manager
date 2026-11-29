@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -82,6 +83,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pgmanager.app.ui.theme.Ink
 import com.pgmanager.app.ui.theme.Line
 import com.pgmanager.app.ui.theme.Muted
 import com.pgmanager.app.util.Docs
@@ -137,19 +140,21 @@ fun Panel(
     padding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
+    val flat = color != MaterialTheme.colorScheme.surface
     Surface(
-        modifier = modifier.fillMaxWidth().clip(shape).let { if (onClick != null) it.clickable(onClick = onClick) else it },
+        modifier = modifier.fillMaxWidth()
+            .let { if (flat) it else it.shadow(10.dp, shape, ambientColor = Ink.copy(alpha = 0.05f), spotColor = Ink.copy(alpha = 0.07f)) }
+            .clip(shape).let { if (onClick != null) it.clickable(onClick = onClick) else it },
         shape = shape,
         color = color,
-        border = BorderStroke(1.dp, Line),
     ) { Column(Modifier.padding(padding), content = content) }
 }
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.3.sp), color = Muted, modifier = Modifier.weight(1f))
         if (action != null) TextButton(onClick = onAction) { Text(action) }
     }
 }
@@ -165,7 +170,7 @@ fun Pill(text: String, fg: Color, bg: Color, modifier: Modifier = Modifier) {
 @Composable
 fun StatTile(label: String, value: String, icon: ImageVector, tint: Color, bg: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     Panel(modifier, onClick = onClick, padding = 14.dp) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(bg), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(bg), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(10.dp))
@@ -209,7 +214,7 @@ fun Input(
         enabled = enabled,
         placeholder = placeholder?.let { { Text(it) } },
         prefix = prefix?.let { { Text(it) } },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
     )
 }
 
@@ -319,7 +324,7 @@ fun DocSlot(label: String, path: String?, onChange: (String?) -> Unit, modifier:
         ) {
             if (path != null) {
                 PathImage(path, Modifier.fillMaxSize())
-                Icon(Icons.Outlined.CheckCircle, "Added", tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(Color(0xFF2E7D4F)).padding(2.dp))
+                Icon(Icons.Outlined.CheckCircle, "Added", tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(com.pgmanager.app.ui.theme.Good).padding(2.dp))
             } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Outlined.AddAPhoto, null, tint = Muted)
                 Spacer(Modifier.height(4.dp))
@@ -369,8 +374,8 @@ fun SignatureField(label: String, path: String?, onChange: (String?) -> Unit, mo
                 contentAlignment = Alignment.Center,
             ) { PathImage(path, Modifier.fillMaxSize().padding(8.dp), ContentScale.Fit) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CheckCircle, null, tint = Color(0xFF2E7D4F), modifier = Modifier.size(16.dp))
-                Text(" Signed", color = Color(0xFF2E7D4F), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                Icon(Icons.Outlined.CheckCircle, null, tint = com.pgmanager.app.ui.theme.Good, modifier = Modifier.size(16.dp))
+                Text(" Signed", color = com.pgmanager.app.ui.theme.Good, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                 TextButton(onClick = { strokes.clear(); onChange(null) }) { Text("Sign again") }
             }
         } else {
@@ -428,8 +433,8 @@ fun SignatureField(label: String, path: String?, onChange: (String?) -> Unit, mo
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null) {
     Button(
         onClick = onClick, enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.fillMaxWidth().height(54.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
     ) {
         if (icon != null) { Icon(icon, null); Spacer(Modifier.width(8.dp)) }
@@ -439,7 +444,11 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
-    OutlinedButton(onClick = onClick, modifier = modifier.height(48.dp), shape = RoundedCornerShape(14.dp), enabled = enabled) {
+    OutlinedButton(
+        onClick = onClick, modifier = modifier.height(48.dp), shape = RoundedCornerShape(14.dp), enabled = enabled,
+        border = BorderStroke(1.dp, Line),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.primary),
+    ) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
         Text(text)
     }
@@ -461,7 +470,7 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
 
 @Composable
 fun IconBadge(icon: ImageVector, tint: Color, bg: Color, size: Dp = 40.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.5f))
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.33f)).background(bg), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.48f))
     }
 }

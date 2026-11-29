@@ -103,7 +103,7 @@ fun VacanciesScreen(d: AppData) {
     }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(BrandDark, Brand))).padding(18.dp)) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand).padding(18.dp)) {
                     Column {
                         Text(p.name, style = MaterialTheme.typography.titleLarge, color = Color.White)
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
