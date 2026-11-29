@@ -70,10 +70,11 @@ fun PhotosEditor(photos: List<String>, onChange: (List<String>) -> Unit, label: 
                     PathImage(p, Modifier.fillMaxSize())
                     if (i == 0) Text("Cover", color = Color.White, style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 6.dp, vertical = 2.dp))
-                    IconButton(
-                        onClick = { onChange(photos.filterIndexed { j, _ -> j != i }) },
-                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)),
-                    ) { Icon(Icons.Outlined.Close, "Remove photo", tint = Color.White, modifier = Modifier.size(16.dp)) }
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.5f)).clickable { onChange(photos.filterIndexed { j, _ -> j != i }) },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Outlined.Close, "Remove photo", tint = Color.White, modifier = Modifier.size(15.dp)) }
                 }
             }
             if (photos.size < MAX_PHOTOS) item {
