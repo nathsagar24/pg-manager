@@ -365,6 +365,8 @@ class FlowTest {
         click("Save changes")
         clickTag("tab:Rooms")
         click("102")
+        waitText("Room photos")
+        rule.onAllNodesWithText("Room photos").onFirst().performScrollTo()
         clickTag("addphotos")
         rule.waitUntil(8000) { rule.onAllNodesWithContentDescription("Remove photo").fetchSemanticsNodes().isNotEmpty() }
         click("Save room")
