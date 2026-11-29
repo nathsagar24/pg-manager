@@ -82,7 +82,12 @@ import kotlinx.coroutines.launch
 suspend fun googleSignIn(activity: Activity): String? = try {
     Cloud.signInWithGoogle(activity); null
 } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
-    ""
+    // Google also reports a misconfigured project (missing SHA-1 / Android OAuth client) as "cancelled"
+    // right after an account is picked, so say so instead of failing silently.
+    android.util.Log.w("PGCloud", "Google sign-in cancelled", e)
+    "Sign-in was cancelled (${e.message ?: "no details"}). If you picked an account and still see this, Google " +
+        "rejected the app: add the SHA-1 below to Firebase → Project settings → Android app, then update google-services.json.\n\n" +
+        "SHA-1: C5:94:BB:82:A4:4A:76:99:4B:47:66:3C:F8:6E:0E:B6:90:8D:2F:70"
 } catch (e: Exception) {
     android.util.Log.e("PGCloud", "Google sign-in failed", e)
     val why = e.message?.takeIf { it.isNotBlank() } ?: "no details"
