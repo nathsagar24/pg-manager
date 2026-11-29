@@ -62,7 +62,7 @@ android {
 }
 
 dependencies {
-    val bom = platform("androidx.compose:compose-bom:2024.10.01")
+    val bom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(bom)
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.3")

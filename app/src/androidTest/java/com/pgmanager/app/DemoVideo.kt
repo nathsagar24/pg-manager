@@ -96,7 +96,16 @@ class DemoVideo {
         scenes.append("$name|$title\n")
         rec = inst.uiAutomation.executeShellCommand("screenrecord --bit-rate 6000000 --time-limit 170 $dir/$name.mp4")
         pause(1200)
-        block()
+        try {
+            block()
+        } catch (e: Throwable) {
+            // Keep what we have: note where it failed and what the screen looked like.
+            val shot = inst.uiAutomation.takeScreenshot()
+            File(ctx.getExternalFilesDir(null), "FAIL.png").outputStream().use { shot?.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            sh("cp ${ctx.getExternalFilesDir(null)}/FAIL.png $dir/FAIL.png")
+            scenes.append("FAILED in scene $name ($title): ${e.javaClass.simpleName}: ${e.message?.take(300)}\n")
+            throw e
+        }
         pause(1500)
     }
 
