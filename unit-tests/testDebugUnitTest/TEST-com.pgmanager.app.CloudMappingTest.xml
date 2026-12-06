@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.pgmanager.app.CloudMappingTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-06T08:43:20" hostname="runnervm5g69j" time="0.588">
+  <properties/>
+  <testcase name="extraServerFieldsAreIgnored" classname="com.pgmanager.app.CloudMappingTest" time="0.227"/>
+  <testcase name="publicFieldsAreDerived" classname="com.pgmanager.app.CloudMappingTest" time="0.261"/>
+  <testcase name="rentIdsAreStableSoTwoDevicesDontDuplicate" classname="com.pgmanager.app.CloudMappingTest" time="0.015"/>
+  <testcase name="diffFindsOnlyRealChanges" classname="com.pgmanager.app.CloudMappingTest" time="0.008"/>
+  <testcase name="everyEntitySurvivesFirestore" classname="com.pgmanager.app.CloudMappingTest" time="0.065"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

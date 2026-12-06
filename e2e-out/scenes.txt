@@ -1,0 +1,8 @@
+01|Meet Arjun
+02|Arjun finds a room and books it
+03|Owner approves and admits Arjun
+04|Arjun pays rent and reports an issue
+05|Owner confirms rent and fixes it
+06|Arjun gives notice
+07|Checkout and deposit refund
+08|The whole journey
