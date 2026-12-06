@@ -72,6 +72,29 @@ import com.pgmanager.app.util.Pdfs
 import com.pgmanager.app.util.toast
 import java.time.LocalDate
 
+/** Sample details for demos: keeps what's already filled in (e.g. from a booking) and completes the rest. */
+fun sampleResident(r: Resident): Resident {
+    val last = r.fullName.trim().split(" ").drop(1).lastOrNull() ?: "Sharma"
+    return r.copy(
+        fullName = r.fullName.ifBlank { "Aditi Sharma" },
+        phone = r.phone.ifBlank { "9876512345" },
+        guardianName = r.guardianName.ifBlank { "Rajesh $last" },
+        dob = r.dob.ifBlank { "2003-04-18" },
+        address = r.address.ifBlank { "14, Station Road, Near Clock Tower" },
+        city = r.city.ifBlank { "Tezpur" },
+        state = r.state.ifBlank { "Assam" },
+        zip = r.zip.ifBlank { "784001" },
+        occupation = r.occupation.ifBlank { "Student" },
+        institution = r.institution.ifBlank { if (r.occupation == "Working") "Infosys" else "Gauhati University" },
+        course = r.course.ifBlank { if (r.occupation == "Working") "Analyst" else "MBA" },
+        idType = "Aadhaar",
+        idNumber = r.idNumber.ifBlank { "345678901234" },
+        emergencyName = r.emergencyName.ifBlank { "Rajesh $last" },
+        emergencyRelation = r.emergencyRelation.ifBlank { "Father" },
+        emergencyPhone = r.emergencyPhone.ifBlank { "9864012345" },
+    )
+}
+
 private val steps = listOf("Personal", "Occupation", "Documents", "Room & rent", "Agreement")
 val idTypes = listOf("Aadhaar", "PAN", "Passport", "Driving Licence", "Voter ID", "College / Company ID")
 
@@ -172,6 +195,21 @@ fun AdmissionScreen(d: AppData, bookingId: String?, roomId: String?) {
             ) {
                 when (step) {
                     0 -> {
+                        if (!cloud) {
+                            // Demo only: skip the typing so a demo can get to photos, rules and signatures quickly.
+                            Panel(color = com.pgmanager.app.ui.theme.AmberSoft, padding = 12.dp) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Demo shortcut", style = MaterialTheme.typography.titleSmall)
+                                        Text("Fills the personal, occupation and emergency details with sample data", style = MaterialTheme.typography.bodySmall, color = Muted)
+                                    }
+                                    androidx.compose.material3.TextButton(
+                                        onClick = { r = sampleResident(r); tried = false; ctx.toast("Sample details filled — tap Next") },
+                                        modifier = Modifier.testTag("autofill"),
+                                    ) { Text("Fill sample details") }
+                                }
+                            }
+                        }
                         SectionTitle("Resident information")
                         Input(r.fullName, { r = r.copy(fullName = it) }, "Full name", error = e("name", "Required"))
                         Input(r.phone, { r = r.copy(phone = it) }, "Phone no", keyboard = KeyboardType.Phone, prefix = "+91 ", error = e("phone", "Enter a valid 10-digit mobile number"))

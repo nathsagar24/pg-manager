@@ -407,7 +407,13 @@ class FlowTest {
         shot("49-demo-booking-approved")
         click("Start admission")
         waitText("Admission for Neha Gupta")
+        clickTag("autofill")
         shot("50-demo-admission-prefilled")
+        clickTag("next")
+        clickTag("next")
+        waitText("Step 3 of 5")   // sample details passed validation for steps 1 and 2
+        rule.onNodeWithContentDescription("Back").performClick()   // step 3 → 2
+        rule.onNodeWithContentDescription("Back").performClick()   // step 2 → 1
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithContentDescription("Sign out").performClick()
