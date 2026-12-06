@@ -1,5 +1,8 @@
 package com.pgmanager.app.ui.resident
 
+import com.pgmanager.app.ui.tour.TourReport
+import com.pgmanager.app.ui.tour.TourFill
+import com.pgmanager.app.ui.tour.tourTarget
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -115,7 +118,7 @@ fun ResidentHome(d: AppData, id: String) {
                 labels.forEachIndexed { i, (l, icon) ->
                     NavigationBarItem(
                         selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, null) }, label = { Text(l) },
-                        modifier = Modifier.testTag("tab:$l"),
+                        modifier = Modifier.testTag("tab:$l").tourTarget("tab:$l"),
                         colors = NavigationBarItemDefaults.colors(indicatorColor = BrandSoft, selectedIconColor = Brand, selectedTextColor = Brand),
                     )
                 }
@@ -124,10 +127,11 @@ fun ResidentHome(d: AppData, id: String) {
         fab = {
             if (tab == 2 && r.status != ResidentStatus.CHECKED_OUT) ExtendedFloatingActionButton(
                 onClick = { nav.go(Screen.NewGrievance(r.id)) }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("Raise complaint") },
-                containerColor = Brand, contentColor = Color.White, modifier = Modifier.testTag("fab"),
+                containerColor = Brand, contentColor = Color.White, modifier = Modifier.testTag("fab").tourTarget("raise"),
             )
         },
     ) { pad ->
+        TourReport("res:tab:$tab")
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
                 0 -> HomeTab(d, r) { tab = it }
@@ -166,7 +170,7 @@ private fun HomeTab(d: AppData, r: Resident, goTab: (Int) -> Unit) {
                         androidx.compose.material3.Button(
                             onClick = { payFor = EntryKind.PAYMENT },
                             colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Amber, contentColor = MaterialTheme.colorScheme.onSurface),
-                            shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().height(54.dp).testTag("payrent"),
+                            shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().height(54.dp).testTag("payrent").tourTarget("payrent"),
                         ) { Text("Pay ${Fmt.money(bal.dues)} with UPI", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall) }
                     }
                 }
@@ -295,6 +299,8 @@ fun PayDialog(d: AppData, r: Resident, kind: EntryKind, suggested: Long, onDone:
     val uri = Upi.uri(p.upiId, payee, a, "$what ${r.regNo} Room ${d.room(r.roomId)?.number ?: ""}", txnRef, p.upiMerchant, p.upiMerchantCode)
     val apps = remember(uri) { upiApps(ctx, uri) }
     val qr = remember(uri) { qrBitmap(uri) }
+    TourReport("pay:$step")
+    TourFill("utr") { utr = "412345678901" }
 
     fun record(status: PayStatus, ref: String, note: String) {
         store.tryUpdate(ctx) { Ops.recordPayment(it, r.id, kind, a, "UPI", ref, LocalDate.now(), status, note) }
@@ -383,7 +389,7 @@ fun PayDialog(d: AppData, r: Resident, kind: EntryKind, suggested: Long, onDone:
                                 }
                             }
                         }
-                        PrimaryButton("I've paid — enter UTR", { step = "utr" })
+                        PrimaryButton("I've paid — enter UTR", { step = "utr" }, Modifier.tourTarget("paid"))
                         if (!showDirect) TextButton(onClick = { showDirect = true }) { Text("Try one-tap payment (your bank may block it)") }
                         else DirectButtons()
                     }
@@ -417,7 +423,7 @@ fun PayDialog(d: AppData, r: Resident, kind: EntryKind, suggested: Long, onDone:
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.tourTarget("utrsubmit"), onClick = {
                     if (utr.length < 6) { ctx.toast("Enter the reference number"); return@TextButton }
                     if (a <= 0) { ctx.toast("Enter an amount"); return@TextButton }
                     record(PayStatus.PENDING, utr, "$what payment (reported by resident)"); ctx.toast("Sent to the owner for confirmation"); onDone()
@@ -480,7 +486,7 @@ private fun ProfileTab(d: AppData, r: Resident) {
                 ResidentStatus.ACTIVE -> Panel {
                     Text("Moving out?", style = MaterialTheme.typography.titleSmall)
                     Text("Give ${p.noticeDays} days notice to get your deposit back. Lock-in: ${p.lockInMonths} months from ${Fmt.date(r.admissionDate)}.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                    SecondaryButton("Give notice to vacate", { notice = true }, Modifier.padding(top = 8.dp))
+                    SecondaryButton("Give notice to vacate", { notice = true }, Modifier.padding(top = 8.dp).tourTarget("givenotice"))
                 }
                 ResidentStatus.NOTICE -> Panel(color = GoodSoft) {
                     Text("Notice given on ${Fmt.date(r.noticeDate)}", style = MaterialTheme.typography.titleSmall, color = Good)

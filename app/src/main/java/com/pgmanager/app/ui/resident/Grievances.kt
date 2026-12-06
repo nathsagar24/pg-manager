@@ -1,5 +1,8 @@
 package com.pgmanager.app.ui.resident
 
+import com.pgmanager.app.ui.tour.ARJUN_COMPLAINT
+import com.pgmanager.app.ui.tour.TourFill
+import com.pgmanager.app.ui.tour.tourTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,6 +68,10 @@ fun NewGrievanceScreen(d: AppData, residentId: String) {
     var priority by remember { mutableStateOf("Normal") }
     var photo by remember { mutableStateOf<String?>(null) }
     var tried by remember { mutableStateOf(false) }
+    TourFill("complaint") {
+        category = "Wi-Fi"; title = ARJUN_COMPLAINT; priority = "Normal"
+        desc = "No internet in room 102 since last night. The router light is red."
+    }
     AppScaffold("Raise a complaint", d.property?.name, onBack = { nav.back() }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("What is it about?", style = MaterialTheme.typography.labelLarge)
@@ -75,7 +82,7 @@ fun NewGrievanceScreen(d: AppData, residentId: String) {
             Choice(listOf("Normal", "High"), priority, { priority = it })
             DocSlot("Photo (optional)", photo, { photo = it }, Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            PrimaryButton("Submit complaint", {
+            PrimaryButton("Submit complaint", modifier = Modifier.tourTarget("submitcomplaint"), onClick = {
                 tried = true
                 if (title.isBlank() || desc.isBlank()) return@PrimaryButton
                 store.update {
@@ -98,6 +105,7 @@ fun GrievanceDetailScreen(d: AppData, id: String, asOwner: Boolean) {
     var comment by remember { mutableStateOf("") }
     var status by remember(g.status) { mutableStateOf(g.status) }
     val (fg, bg) = statusColors(g.status)
+    TourFill("reply") { status = GrievanceStatus.RESOLVED; comment = "Router restarted and replaced the cable — should work now." }
     AppScaffold(g.title, g.category, onBack = { nav.back() }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Panel {
@@ -134,7 +142,7 @@ fun GrievanceDetailScreen(d: AppData, id: String, asOwner: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Input(comment, { comment = it }, if (asOwner) "Reply to resident" else "Add a comment", Modifier.weight(1f))
                 Spacer(Modifier.width(6.dp))
-                IconButton(onClick = {
+                IconButton(modifier = Modifier.tourTarget("send"), onClick = {
                     if (comment.isBlank() && status == g.status) return@IconButton
                     store.update { Ops.updateGrievance(it, g.id, if (asOwner) status else null, comment, if (asOwner) "Owner" else (r?.fullName ?: "Resident")) }
                     comment = ""

@@ -1,5 +1,9 @@
 package com.pgmanager.app.ui.owner
 
+import com.pgmanager.app.ui.tour.LocalTour
+import com.pgmanager.app.ui.tour.TourReport
+import com.pgmanager.app.ui.tour.TourFill
+import com.pgmanager.app.ui.tour.tourTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -104,6 +108,12 @@ fun CheckoutScreen(d: AppData, residentId: String) {
         deductions.sumOf { it.amount }, waive,
     )
     val allDone = Checklist.allKeys.all { items[it] == true }
+    val tour = LocalTour.current
+    TourReport(if (waive) "checkout:waived" else "checkout")
+    TourFill("checkout") {
+        Checklist.allKeys.forEach { items[it] = true }
+        rSign = Docs.demoSignature(ctx, r.fullName); oSign = Docs.demoSignature(ctx, "R. Baruah")
+    }
 
     AppScaffold("Checkout", "${r.fullName} • Room ${room?.number} • Bed ${r.bedNo}", onBack = { nav.back() }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -166,7 +176,7 @@ fun CheckoutScreen(d: AppData, residentId: String) {
                 s.forfeitReasons.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                     Text("Waive and refund anyway", modifier = Modifier.weight(1f))
-                    Switch(waive, { waive = it }, modifier = Modifier.testTag("waive"))
+                    Switch(waive, { waive = it }, modifier = Modifier.testTag("waive").tourTarget("waive"))
                 }
             }
             Panel(color = BrandSoft) {
@@ -193,7 +203,7 @@ fun CheckoutScreen(d: AppData, residentId: String) {
             SignatureField("Resident signature", rSign, { rSign = it })
             SignatureField("Owner / Representative signature", oSign, { oSign = it })
             Spacer(Modifier.height(4.dp))
-            PrimaryButton("Complete checkout", {
+            PrimaryButton("Complete checkout", modifier = Modifier.tourTarget("completecheckout"), onClick = {
                 when {
                     !allDone -> ctx.toast("Tick every checklist item first")
                     s.residentOwes > 0 -> ctx.toast("Collect the remaining ${Fmt.money(s.residentOwes)} first")
@@ -209,7 +219,8 @@ fun CheckoutScreen(d: AppData, residentId: String) {
                         )
                         if (store.tryUpdate(ctx) { Ops.completeCheckout(it, rec, s) }) {
                             val after = store.data.value
-                            try { Docs.share(ctx, Pdfs.checkout(ctx, after, after.resident(r.id)!!, rec), "application/pdf", "Checkout – ${r.fullName}") } catch (e: Exception) { }
+                            // (The guided demo stays in the app instead of opening the share sheet.)
+                            if (!tour.active) try { Docs.share(ctx, Pdfs.checkout(ctx, after, after.resident(r.id)!!, rec), "application/pdf", "Checkout – ${r.fullName}") } catch (e: Exception) { }
                             ctx.toast("${r.fullName} checked out")
                             nav.back()
                         }

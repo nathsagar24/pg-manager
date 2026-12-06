@@ -1,5 +1,8 @@
 package com.pgmanager.app.ui.owner
 
+import com.pgmanager.app.ui.tour.TourReport
+import com.pgmanager.app.ui.tour.LocalTour
+import com.pgmanager.app.ui.tour.tourTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -149,6 +152,8 @@ fun BookingsScreen(d: AppData) {
     val store = LocalStore.current
     val ctx = LocalContext.current
     var filter by rememberSaveable { mutableStateOf("New") }
+    val tour = LocalTour.current
+    TourReport("bookings:$filter")
     var decline by remember { mutableStateOf<String?>(null) }
     var reason by remember { mutableStateOf("") }
     val list = d.bookings.filter {
@@ -170,14 +175,15 @@ fun BookingsScreen(d: AppData) {
                         when (b.status) {
                             BookingStatus.PENDING -> {
                                 TextButton(onClick = { decline = b.id }) { Text("Decline", color = Bad) }
-                                SecondaryButton("Approve", {
-                                    if (store.tryUpdate(ctx) { Ops.setBookingStatus(it, b.id, BookingStatus.APPROVED, "Bed reserved. See you on move-in day!") })
+                                SecondaryButton("Approve", modifier = Modifier.tourTarget("approve:${b.name}"), onClick = {
+                                    // (In the guided demo, skip opening WhatsApp so the tour stays in the app.)
+                                    if (store.tryUpdate(ctx) { Ops.setBookingStatus(it, b.id, BookingStatus.APPROVED, "Bed reserved. See you on move-in day!") } && !tour.active)
                                         ctx.whatsapp(b.phone, "Hi ${b.name.split(" ").first()}, your booking at ${d.property?.name} (room ${d.room(b.roomId)?.number}) is approved. Please bring a photo ID for admission on ${com.pgmanager.app.util.Fmt.date(b.moveIn)}.")
                                 })
                             }
                             BookingStatus.APPROVED -> {
                                 TextButton(onClick = { store.update { Ops.setBookingStatus(it, b.id, BookingStatus.CANCELLED) } }) { Text("Cancel", color = Bad) }
-                                SecondaryButton("Start admission", { nav.go(Screen.Admission(bookingId = b.id)) })
+                                SecondaryButton("Start admission", { nav.go(Screen.Admission(bookingId = b.id)) }, Modifier.tourTarget("startadm:${b.name}"))
                             }
                             else -> {}
                         }

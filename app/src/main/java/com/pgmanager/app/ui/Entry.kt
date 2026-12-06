@@ -25,6 +25,8 @@ import androidx.compose.material.icons.outlined.Apartment
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Icon
@@ -72,7 +74,11 @@ import java.time.LocalDate
 fun WelcomeScreen(data: AppData) {
     val nav = LocalNav.current
     val store = LocalStore.current
+    val session = LocalSession.current
+    val tour = com.pgmanager.app.ui.tour.LocalTour.current
+    val ctx = LocalContext.current
     val p = data.property
+    val startTour = { tour.start(com.pgmanager.app.ui.tour.TourCtx(data, nav, session, ctx)) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(
             Modifier.fillMaxWidth()
@@ -95,6 +101,18 @@ fun WelcomeScreen(data: AppData) {
             }
         }
         Column(Modifier.padding(20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!tour.active) {
+                Panel(onClick = startTour, color = Brand, modifier = Modifier.testTag("tour:start")) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Outlined.PlayCircle, Brand, Color(0xFFF3EFE4), 46.dp)
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                            Text("Guided tour", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                            Text("Follow Arjun from finding a PG to checking out. Just tap the highlighted buttons.", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
+                        }
+                        Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = Color.White)
+                    }
+                }
+            }
             if (p == null) {
                 Text("Get started", style = MaterialTheme.typography.titleMedium)
                 RoleCard(Icons.Outlined.Storefront, "Set up my PG / hostel", "Add your property, rules, UPI ID and rooms", Brand, BrandSoft) { nav.go(Screen.Setup) }

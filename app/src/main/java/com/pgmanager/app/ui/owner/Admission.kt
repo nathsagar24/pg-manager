@@ -1,5 +1,9 @@
 package com.pgmanager.app.ui.owner
 
+import com.pgmanager.app.ui.tour.ARJUN_EMAIL
+import com.pgmanager.app.ui.tour.TourReport
+import com.pgmanager.app.ui.tour.TourFill
+import com.pgmanager.app.ui.tour.tourTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -155,6 +159,16 @@ fun AdmissionScreen(d: AppData, bookingId: String?, roomId: String?) {
         }
     }
     val errs = if (tried) errors(step) else emptyList()
+    // Guided demo: report the step and fill in what the current step needs.
+    TourReport("adm:$step")
+    TourFill("adm-personal") { r = sampleResident(r).copy(email = ARJUN_EMAIL); tried = false }
+    TourFill("adm-docs") {
+        r = r.copy(photo = Docs.copyAsset(ctx, "demo/arjun-photo.jpg"), idFront = Docs.copyAsset(ctx, "demo/arjun-id-front.jpg"), idBack = Docs.copyAsset(ctx, "demo/arjun-id-back.jpg"))
+    }
+    TourFill("adm-sign") {
+        agreed = true
+        r = r.copy(residentSignature = Docs.demoSignature(ctx, r.fullName), ownerSignature = r.ownerSignature ?: Docs.demoSignature(ctx, "R. Baruah"))
+    }
     fun e(key: String, msg: String) = if (key in errs) msg else null
 
     AppScaffold(
@@ -178,7 +192,7 @@ fun AdmissionScreen(d: AppData, bookingId: String?, roomId: String?) {
                             if (ok) nav.replace(Screen.AdmissionDone(r.id))
                         }
                     },
-                    modifier = Modifier.weight(1f).testTag("next"),
+                    modifier = Modifier.weight(1f).testTag("next").tourTarget("next"),
                 )
             }
         },

@@ -1,5 +1,6 @@
 package com.pgmanager.app.ui.owner
 
+import com.pgmanager.app.ui.tour.tourTarget
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
@@ -138,7 +139,7 @@ fun OwnerHome(data: AppData) {
                     NavigationBarItem(
                         selected = tab == i, onClick = { tab = i },
                         icon = { Icon(t.icon, null) }, label = { Text(t.label) },
-                        modifier = Modifier.testTag("tab:${t.label}"),
+                        modifier = Modifier.testTag("tab:${t.label}").tourTarget("tab:${t.label}"),
                         colors = NavigationBarItemDefaults.colors(indicatorColor = BrandSoft, selectedIconColor = Brand, selectedTextColor = Brand),
                     )
                 }
@@ -192,9 +193,9 @@ private fun OccupancyRing(occupied: Int, total: Int) {
 }
 
 @Composable
-private fun AttentionRow(icon: ImageVector, tint: Color, bg: Color, title: String, sub: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Muted) }) {
+private fun AttentionRow(icon: ImageVector, tint: Color, bg: Color, title: String, sub: String, onClick: (() -> Unit)? = null, tourKey: String? = null, trailing: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Muted) }) {
     Row(
-        Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().let { if (tourKey != null) it.tourTarget(tourKey) else it }.let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBadge(icon, tint, bg, 42.dp)
@@ -262,23 +263,23 @@ private fun Dashboard(d: AppData, p: Property, goTab: (Int) -> Unit) {
                 rows += {
                     AttentionRow(Icons.Outlined.CurrencyRupee, AmberInk, AmberSoft, "Confirm ${Fmt.money(e.amount)} from ${names[e.residentId]?.split(" ")?.first() ?: "resident"}",
                         listOf(e.method, e.reference).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Reported by resident" }) {
-                        TextButton(onClick = { store.update { Ops.setPaymentStatus(it, e.id, PayStatus.CONFIRMED) } }, modifier = Modifier.testTag("confirm:${e.id}")) { Text("Confirm") }
+                        TextButton(onClick = { store.update { Ops.setPaymentStatus(it, e.id, PayStatus.CONFIRMED) } }, modifier = Modifier.testTag("confirm:${e.id}").tourTarget("confirm:${names[e.residentId]}")) { Text("Confirm") }
                     }
                 }
             }
             if (pendingBookings > 0) rows += {
-                AttentionRow(Icons.Outlined.EventAvailable, Info, InfoSoft, "$pendingBookings new booking request${if (pendingBookings > 1) "s" else ""}", "Approve or decline room requests", { nav.go(Screen.Bookings) })
+                AttentionRow(Icons.Outlined.EventAvailable, Info, InfoSoft, "$pendingBookings new booking request${if (pendingBookings > 1) "s" else ""}", "Approve or decline room requests", { nav.go(Screen.Bookings) }, tourKey = "attn:bookings")
             }
             issues.sortedByDescending { it.priority == "High" }.take(3).forEach { g ->
                 rows += {
                     AttentionRow(Icons.Outlined.Build, Bad, BadSoft, g.title + (d.resident(g.residentId)?.let { r -> " · ${d.room(r.roomId)?.number ?: ""}" } ?: ""),
-                        "${if (g.priority == "High") "High priority" else g.category} · ${g.status.label}", { nav.go(Screen.GrievanceDetail(g.id, asOwner = true)) })
+                        "${if (g.priority == "High") "High priority" else g.category} · ${g.status.label}", { nav.go(Screen.GrievanceDetail(g.id, asOwner = true)) }, tourKey = "issue:${g.title}")
                 }
             }
             onNotice.forEach { r ->
                 rows += {
                     AttentionRow(Icons.Outlined.MeetingRoom, Plum, PlumSoft, "${r.fullName.split(" ").first()} leaves on ${Fmt.dateShort(r.plannedExit)}", "Room ${d.room(r.roomId)?.number} · notice served", { nav.go(Screen.ResidentDetail(r.id)) }) {
-                        TextButton(onClick = { nav.go(Screen.Checkout(r.id)) }) { Text("Checkout") }
+                        TextButton(onClick = { nav.go(Screen.Checkout(r.id)) }, modifier = Modifier.tourTarget("checkout:${r.fullName}")) { Text("Checkout") }
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.pgmanager.app.ui.components
 
+import com.pgmanager.app.ui.tour.tourTarget
 import android.app.DatePickerDialog
 import android.graphics.Bitmap
 import android.net.Uri
@@ -225,6 +226,7 @@ fun Choice(options: List<String>, selected: String?, onSelect: (String) -> Unit,
             FilterChip(
                 selected = o == selected,
                 onClick = { onSelect(o) },
+                modifier = Modifier.tourTarget("chip:$o"),
                 label = { Text(o) },
                 leadingIcon = if (o == selected) { { Icon(Icons.Outlined.CheckCircle, null, Modifier.size(16.dp)) } } else null,
                 colors = FilterChipDefaults.filterChipColors(

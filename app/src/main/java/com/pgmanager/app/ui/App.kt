@@ -12,6 +12,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -117,6 +121,10 @@ fun App() {
     val data by store.data.collectAsStateWithLifecycle()
     val ready by store.ready.collectAsStateWithLifecycle()
     val saved = rememberSaveableStateHolder()
+    val tour = remember { com.pgmanager.app.ui.tour.Tour() }
+    val tourCtx = com.pgmanager.app.ui.tour.TourCtx(data, nav, session, ctx)
+    // Move the guided tour on whenever the data, the screen or what the screen reports changes.
+    LaunchedEffect(data, nav.current, tour.at, tour.index, tour.active) { tour.advance(tourCtx) }
 
     // Add any rent / late fees that have fallen due (the owner's copy is the one that's saved).
     LaunchedEffect(store, ready) {
@@ -132,7 +140,12 @@ fun App() {
 
     BackHandler(enabled = nav.stack.size > 1) { nav.back() }
 
-    CompositionLocalProvider(LocalNav provides nav, LocalStore provides store, LocalSession provides session) {
+    CompositionLocalProvider(LocalNav provides nav, LocalStore provides store, LocalSession provides session, com.pgmanager.app.ui.tour.LocalTour provides tour) {
+      androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
+        if (tour.active) com.pgmanager.app.ui.tour.TourBanner(tour, tourCtx, androidx.compose.ui.Modifier.statusBarsPadding())
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.weight(1f).let { if (tour.active) it.consumeWindowInsets(WindowInsets.statusBars) else it }
+        ) {
         AnimatedContent(
             targetState = nav.current,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -166,6 +179,8 @@ fun App() {
             }
           }
         }
+            }
+      }
     }
 }
 

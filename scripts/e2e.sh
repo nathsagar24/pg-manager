@@ -18,10 +18,10 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 
 sleep 3
 
 RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
-for t in fullLifecycle demoTour; do
+for t in FlowTest#fullLifecycle FlowTest#demoTour GuidedTourTest#wholeJourney; do
   echo "=== $t ==="
-  adb shell am instrument -w -r -e class "$PKG.FlowTest#$t" $RUNNER | tee "$OUT/$t.txt"
-  if grep -q "^OK (" "$OUT/$t.txt"; then echo "PASS: $t"; else echo "FAIL: $t"; fail=1; fi
+  adb shell am instrument -w -r -e class "$PKG.$t" $RUNNER | tee "$OUT/${t#*#}.txt"
+  if grep -q "^OK (" "$OUT/${t#*#}.txt"; then echo "PASS: $t"; else echo "FAIL: $t"; fail=1; fi
 done
 
 echo "=== Filming the demo video ==="

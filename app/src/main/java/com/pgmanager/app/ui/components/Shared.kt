@@ -151,10 +151,10 @@ fun GrievanceCard(g: Grievance, who: String?, onClick: () -> Unit) {
 }
 
 @Composable
-fun RoomCard(d: AppData, room: Room, showOccupancy: Boolean, onClick: () -> Unit, footer: @Composable () -> Unit = {}) {
+fun RoomCard(d: AppData, room: Room, showOccupancy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, footer: @Composable () -> Unit = {}) {
     val free = d.freeBeds(room)
     val occupied = d.occupants(room.id).size
-    Panel(onClick = onClick) {
+    Panel(modifier, onClick = onClick) {
         if (!showOccupancy) CoverPhoto(room.photos, Modifier.fillMaxWidth().height(150.dp).padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.clip(RoundedCornerShape(12.dp)).background(BrandSoft).padding(horizontal = 12.dp, vertical = 8.dp)) {

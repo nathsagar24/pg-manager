@@ -1,5 +1,6 @@
 package com.pgmanager.app.ui.owner
 
+import com.pgmanager.app.ui.tour.tourTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -169,6 +170,7 @@ private val Color8A = com.pgmanager.app.ui.theme.AmberInk
 fun NoticeDialog(noticeDays: Int, onDismiss: () -> Unit, onSave: (LocalDate, LocalDate) -> Unit) {
     var nd by remember { mutableStateOf(LocalDate.now().toString()) }
     var exit by remember { mutableStateOf(LocalDate.now().plusDays(noticeDays.toLong()).toString()) }
+    com.pgmanager.app.ui.tour.TourReport("notice:open")
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Notice to vacate") },
@@ -179,7 +181,7 @@ fun NoticeDialog(noticeDays: Int, onDismiss: () -> Unit, onSave: (LocalDate, Loc
                 DateField("Leaving on", exit, { exit = it })
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(LocalDate.parse(nd), LocalDate.parse(exit)); onDismiss() }) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { onSave(LocalDate.parse(nd), LocalDate.parse(exit)); onDismiss() }, modifier = Modifier.tourTarget("noticesave")) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

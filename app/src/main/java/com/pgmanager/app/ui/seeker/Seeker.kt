@@ -1,5 +1,9 @@
 package com.pgmanager.app.ui.seeker
 
+import com.pgmanager.app.ui.tour.ARJUN_PHONE
+import com.pgmanager.app.ui.tour.ARJUN
+import com.pgmanager.app.ui.tour.TourFill
+import com.pgmanager.app.ui.tour.tourTarget
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -127,7 +131,7 @@ fun VacanciesScreen(d: AppData) {
                 Choice(listOf("Any", "Under ₹6k", "₹6k–8k", "₹8k+"), budget, { budget = it })
             }
             if (rooms.isEmpty()) item { EmptyState("No rooms available", "Every bed is taken right now. Check back soon or call ${p.phone}.", Icons.Outlined.Bed) }
-            items(rooms, key = { it.id }) { room -> RoomCard(d, room, showOccupancy = false, onClick = { nav.go(Screen.RoomDetail(room.id)) }) }
+            items(rooms, key = { it.id }) { room -> RoomCard(d, room, showOccupancy = false, onClick = { nav.go(Screen.RoomDetail(room.id)) }, modifier = Modifier.tourTarget("room:${room.number}")) }
         }
     }
 }
@@ -170,7 +174,7 @@ fun RoomDetailScreen(d: AppData, id: String) {
                 SectionTitle("House rules")
                 p.rules.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp)) }
             }
-            PrimaryButton("Request to book", { nav.go(Screen.BookRoom(room.id)) }, enabled = free > 0, icon = Icons.Outlined.BookmarkBorder)
+            PrimaryButton("Request to book", { nav.go(Screen.BookRoom(room.id)) }, Modifier.tourTarget("book"), enabled = free > 0, icon = Icons.Outlined.BookmarkBorder)
             SecondaryButton("Call ${p.name}", { ctx.dial(p.phone) }, Modifier.fillMaxWidth(), Icons.Outlined.Call)
         }
     }
@@ -193,6 +197,10 @@ fun BookRoomScreen(d: AppData, roomId: String) {
     var months by remember { mutableStateOf("6") }
     var msg by remember { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }
+    TourFill("booking") {
+        name = ARJUN; phone = ARJUN_PHONE; occupation = "Student"; moveIn = LocalDate.now().toString(); months = "10"
+        msg = "Joining an MBA at Gauhati University, looking for a double room."
+    }
     AppScaffold("Book room ${room.number}", "${room.type.label} • ${Fmt.money(room.rent)}/month", onBack = { nav.back() }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("The owner will review your request and contact you. You'll complete the admission form with your ID when you move in.", style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -217,7 +225,7 @@ fun BookRoomScreen(d: AppData, roomId: String) {
                 })
                 return@Column
             }
-            PrimaryButton("Send booking request", {
+            PrimaryButton("Send booking request", modifier = Modifier.tourTarget("sendbooking"), onClick = {
                 tried = true
                 if (name.isBlank() || !Validate.phone(phone) || LocalDate.parse(moveIn).isBefore(LocalDate.now())) return@PrimaryButton
                 val ok = store.tryUpdate(ctx) {

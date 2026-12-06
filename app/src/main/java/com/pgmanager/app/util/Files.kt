@@ -55,6 +55,30 @@ object Docs {
         null
     }
 
+    /** Copies a bundled sample image (assets/) into app storage — used by the guided demo. */
+    fun copyAsset(ctx: Context, asset: String): String {
+        val f = File(dir(ctx), "demo-${UUID.randomUUID()}.jpg")
+        ctx.assets.open(asset).use { input -> f.outputStream().use { input.copyTo(it) } }
+        return f.absolutePath
+    }
+
+    /** A handwritten-looking signature for the guided demo. */
+    fun demoSignature(ctx: Context, name: String): String {
+        val bmp = Bitmap.createBitmap(900, 300, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawColor(android.graphics.Color.WHITE)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(20, 30, 60); textSize = 120f
+            typeface = android.graphics.Typeface.create("cursive", android.graphics.Typeface.BOLD_ITALIC)
+        }
+        c.save(); c.rotate(-4f, 450f, 150f)
+        c.drawText(name, 60f, 190f, p)
+        val line = android.graphics.Paint(p).apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = 5f; textSize = 0f }
+        c.drawPath(android.graphics.Path().apply { moveTo(70f, 225f); cubicTo(300f, 250f, 600f, 205f, 830f, 230f) }, line)
+        c.restore()
+        return savePng(ctx, bmp, "sign")
+    }
+
     fun savePng(ctx: Context, bmp: Bitmap, prefix: String): String {
         val f = File(dir(ctx), "$prefix-${UUID.randomUUID()}.png")
         f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
