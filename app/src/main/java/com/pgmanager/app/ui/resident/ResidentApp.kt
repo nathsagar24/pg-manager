@@ -454,7 +454,12 @@ private fun ProfileTab(d: AppData, r: Resident) {
     androidx.compose.runtime.LaunchedEffect(r.id) {
         Docs.prefetch(listOf(r.photo, r.idFront, r.idBack, r.residentSignature, r.ownerSignature) + d.checkouts.filter { it.residentId == r.id }.flatMap { listOf(it.residentSignature, it.ownerSignature) })
     }
-    LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The notice card is the last item; scroll to it when the guided tour points at it.
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val tour = com.pgmanager.app.ui.tour.LocalTour.current
+    val noticeTarget = tour.isTarget("givenotice")
+    androidx.compose.runtime.LaunchedEffect(noticeTarget) { if (noticeTarget) list.animateScrollToItem(3) }
+    LazyColumn(state = list,contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Panel {
                 Row(verticalAlignment = Alignment.CenterVertically) {
