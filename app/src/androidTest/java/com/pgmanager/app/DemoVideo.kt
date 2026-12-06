@@ -136,8 +136,17 @@ class DemoVideo {
     private fun tapDesc(desc: String, wait: Long = 1100) { rule.onNodeWithContentDescription(desc).performClick(); pause(wait) }
 
     private fun type(label: String, text: String) {
-        val n = rule.onNodeWithTag("field:$label").tryScroll()
-        n.performTextClearance(); n.performTextInput(text); pause(500)
+        repeat(3) { attempt ->
+            try {
+                rule.waitForIdle()
+                val n = rule.onNodeWithTag("field:$label").tryScroll()
+                n.performTextClearance(); n.performTextInput(text); pause(500)
+                return
+            } catch (e: AssertionError) {
+                if (attempt == 2) throw e
+                Thread.sleep(500)
+            }
+        }
     }
 
     private fun lazyTo(text: String) {

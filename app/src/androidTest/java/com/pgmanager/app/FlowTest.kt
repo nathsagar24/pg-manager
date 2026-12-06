@@ -133,9 +133,19 @@ class FlowTest {
     }
 
     private fun type(label: String, text: String) {
-        val n = rule.onNodeWithTag("field:$label").tryScroll()
-        n.performTextClearance()
-        n.performTextInput(text)
+        // The screen can redraw as the keyboard opens; if the field was replaced mid-typing, find it again.
+        repeat(3) { attempt ->
+            try {
+                rule.waitForIdle()
+                val n = rule.onNodeWithTag("field:$label").tryScroll()
+                n.performTextClearance()
+                n.performTextInput(text)
+                return
+            } catch (e: AssertionError) {
+                if (attempt == 2) throw e
+                Thread.sleep(500)
+            }
+        }
     }
 
     /** Scrolls a lazy list until an item with [text] is composed. */
