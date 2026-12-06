@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.composed
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloat
@@ -240,7 +241,7 @@ fun TourBanner(tour: Tour, ctx: TourCtx, modifier: Modifier = Modifier) {
 }
 
 /** The banner's own button pulses like a highlighted target. */
-private fun Modifier.tourActionPulse(): Modifier = androidx.compose.ui.composed {
+private fun Modifier.tourActionPulse(): Modifier = composed {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "p")
     val a by t.animateFloat(0.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(650), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
     this.border(androidx.compose.foundation.BorderStroke(3.dp, Color(0xFFE8A33D).copy(alpha = a)), RoundedCornerShape(14.dp))
