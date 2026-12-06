@@ -55,7 +55,7 @@ shots = [
     ('16-resident-pay.png', 'Scan & pay', 'works with every UPI app'),
     ('43-demo-resident-dues.png', 'A clear ledger per resident', 'rent, late fees, deposits'),
     ('47-demo-issue-detail.png', 'Complaints, sorted', 'reply and track to resolution'),
-    ('28-checkout-waived.png', 'Fair, quick checkouts', 'checklist & deposit refund'),
+    ('26-checkout-top.png', 'Fair, quick checkouts', 'checklist & deposit refund'),
     ('44-demo-rooms.png', 'Rooms & vacancies at a glance', 'list free beds, take bookings'),
 ]
 os.makedirs('screenshots', exist_ok=True)
