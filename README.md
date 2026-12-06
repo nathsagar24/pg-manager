@@ -6,9 +6,9 @@ The admission form and checkout checklist follow the UrbanSpace forms (resident 
 
 ## Demo video
 
-▶ **[Watch the 2½-minute walkthrough](docs/RentNest-demo.mp4)**: owner dashboard, residents and ledger, confirming a payment, rooms and photos, booking → admission (documents, agreement, signatures), complaints, checkout with deposit settlement, a resident paying by UPI QR and raising a complaint, and someone finding and booking a room.
+▶ **[Watch the 2-minute guided tour](docs/RentNest-demo.mp4)**: Arjun's journey, from finding a room and booking it, to admission with documents and signatures, paying rent by UPI, raising a complaint, giving notice, and checking out with a deposit refund. It's filmed straight from the app's built-in **guided tour** (Try the demo → Guided tour).
 
-It is filmed automatically on an Android emulator by CI (`DemoVideo` test + `scripts/stitch.py`), so it always shows the current build; each release also carries `RentNest-demo.mp4`.
+CI films it automatically on an Android emulator (`DemoVideo` test + `scripts/stitch.py`), so it always shows the current build. Each release also includes `RentNest-demo.mp4`.
 
 ## What it does
 
