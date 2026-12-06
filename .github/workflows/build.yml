@@ -52,7 +52,7 @@ jobs:
         env:
           PGM_KEYSTORE_PASSWORD: ${{ secrets.PGM_KEYSTORE_PASSWORD }}
         run: |
-          T="testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease"
+          T="testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease bundleRelease"
           ./gradlew --no-daemon $T || (sleep 20 && ./gradlew --no-daemon $T)
 
       - name: Upload APK
@@ -89,6 +89,7 @@ jobs:
         run: |
           mkdir -p /tmp/out && cp -r e2e-out /tmp/out/ 2>/dev/null || true
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/RentNest.apk 2>/dev/null || true
+          cp app/build/outputs/bundle/release/app-release.aab /tmp/out/RentNest.aab 2>/dev/null || true
           cp -r app/build/test-results /tmp/out/unit-tests 2>/dev/null || true
           cp -r app/build/reports/tests /tmp/out/unit-test-report 2>/dev/null || true
           echo "run=${{ github.run_id }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/out/RUN.txt
@@ -103,6 +104,7 @@ jobs:
         run: |
           TAG="v1.0.${{ github.run_number }}"
           cp app/build/outputs/apk/release/app-release.apk RentNest.apk
-          FILES="RentNest.apk"
+          cp app/build/outputs/bundle/release/app-release.aab RentNest.aab
+          FILES="RentNest.apk RentNest.aab"
           [ -f e2e-out/RentNest-demo.mp4 ] && cp e2e-out/RentNest-demo.mp4 . && FILES="$FILES RentNest-demo.mp4"
           gh release create "$TAG" $FILES --title "RentNest $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest

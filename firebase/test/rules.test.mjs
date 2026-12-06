@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, updateDoc, getDocs, collection, query, where } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, getDocs, collection, query, where } from 'firebase/firestore';
 import { ref, uploadString, getBytes } from 'firebase/storage';
 
 let env;
@@ -92,6 +92,20 @@ test('bookings: seeker requests and cancels; only the owner approves', async () 
   await assertFails(getDoc(doc(resident(), `properties/${PID}/bookings/b1`)));
   await assertSucceeds(updateDoc(doc(owner(), `properties/${PID}/bookings/b1`), { status: 'APPROVED' }));
   await assertSucceeds(updateDoc(doc(other(), `properties/${PID}/bookings/b1`), { status: 'CANCELLED' }));
+});
+
+test('account deletion: people can remove their own requests and links, not others\'', async () => {
+  const b = { roomId: 'r201', seekerUid: 'x1', name: 'Arjun', status: 'PENDING' };
+  await assertSucceeds(setDoc(doc(other(), `properties/${PID}/bookings/b9`), b));
+  await assertFails(deleteDoc(doc(resident(), `properties/${PID}/bookings/b9`)));
+  await assertSucceeds(deleteDoc(doc(other(), `properties/${PID}/bookings/b9`)));
+  await assertSucceeds(setDoc(doc(owner(), 'memberships/karan@gmail.com/links/k1'), { pid: PID, rid: 'k1' }));
+  await assertFails(deleteDoc(doc(other(), 'memberships/karan@gmail.com/links/k1')));
+  await assertSucceeds(deleteDoc(doc(resident(), 'memberships/karan@gmail.com/links/k1')));
+  await assertSucceeds(setDoc(doc(other(), 'users/x1'), { email: 'someone@gmail.com' }));
+  await assertSucceeds(deleteDoc(doc(other(), 'users/x1')));
+  await assertFails(deleteDoc(doc(other(), `properties/${PID}`)));
+  await assertSucceeds(deleteDoc(doc(owner(), `properties/${PID}`)));
 });
 
 test('memberships: written by the PG owner, read only by that email', async () => {

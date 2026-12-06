@@ -115,6 +115,70 @@ object Cloud {
         properties().document(p.id).set(FsMap.encode(Property.serializer(), p)).await()
     }
 
+    // ----- Account deletion (Play policy: users must be able to delete their account and data) -----
+
+    /**
+     * Deletes everything this account owns, then the account itself:
+     *  - every PG it owns: rooms, residents, ledger, complaints, bookings, checkouts, the residents' sign-in links,
+     *    all uploaded photos/documents/signatures, and the PG itself;
+     *  - its booking requests, its user record, and the links that let it sign in as a resident;
+     *  - the Firebase sign-in account.
+     * Records a PG owner keeps about a resident (their stay, rent ledger) belong to that PG and are not removed
+     * when the resident deletes their account; the owner can remove them.
+     */
+    suspend fun deleteAccount(activity: Activity, progress: (String) -> Unit = {}) {
+        val u = user ?: error("Not signed in")
+        val uid = u.uid
+        val mail = email
+        for (p in myProperties(uid)) { progress("Deleting ${p.name}…"); deleteProperty(p.id) }
+        progress("Deleting your booking requests…")
+        for (ref in myBookingRefs(uid)) {
+            runCatching { properties().document(ref.pid).collection("bookings").document(ref.bid).delete().await() }
+            runCatching { db.collection("users").document(uid).collection("bookingRefs").document(ref.bid).delete().await() }
+        }
+        if (mail.isNotBlank()) {
+            val links = db.collection("memberships").document(mail).collection("links").get().await()
+            links.documents.forEach { runCatching { it.reference.delete().await() } }
+        }
+        db.collection("users").document(uid).delete().await()
+        progress("Deleting your sign-in…")
+        try {
+            u.delete().await()
+        } catch (e: com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
+            // Firebase wants a fresh sign-in before deleting an account.
+            signInWithGoogle(activity)
+            auth.currentUser?.delete()?.await()
+        }
+        signOut(activity)
+    }
+
+    private suspend fun deleteProperty(pid: String) {
+        val prop = properties().document(pid)
+        val files = mutableSetOf<String>()
+        fun collect(v: Any?) {
+            when (v) {
+                is String -> if (v.startsWith("gs:")) files += v.removePrefix("gs:")
+                is List<*> -> v.forEach { collect(it) }
+                is Map<*, *> -> v.values.forEach { collect(it) }
+            }
+        }
+        prop.get().await().data?.let { collect(it) }
+        val residentEmails = mutableListOf<Pair<String, String>>()
+        for (c in listOf("rooms", "residents", "ledger", "grievances", "bookings", "checkouts")) {
+            val docs = prop.collection(c).get().await().documents
+            docs.forEach { d ->
+                collect(d.data)
+                if (c == "residents") (d.getString("email") ?: "").takeIf { it.isNotBlank() }?.let { residentEmails += it to d.id }
+            }
+            docs.chunked(400).forEach { chunk -> db.batch().also { b -> chunk.forEach { b.delete(it.reference) } }.commit().await() }
+        }
+        residentEmails.forEach { (mail, rid) ->
+            runCatching { db.collection("memberships").document(mail).collection("links").document(rid).delete().await() }
+        }
+        files.forEach { path -> runCatching { storage.reference.child(path).delete().await() } }
+        prop.delete().await()
+    }
+
     // ----- Files -----
     fun isRemote(path: String?) = path != null && path.startsWith("gs:")
 

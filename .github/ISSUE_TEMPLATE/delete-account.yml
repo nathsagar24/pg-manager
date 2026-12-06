@@ -1,0 +1,30 @@
+name: Delete my RentNest account
+description: Ask for your RentNest account and data to be deleted (if you can't use the in-app option)
+title: "Account deletion request"
+labels: ["account-deletion"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please don't post your email address, phone number or ID details here** — this page is public.
+        We'll reply with a private way to confirm the account is yours, then delete it within 30 days.
+        Quicker: in the app, go to **Home → Delete my account**.
+  - type: dropdown
+    id: role
+    attributes:
+      label: How did you use RentNest?
+      options: ["PG / hostel owner", "Resident", "Looking for a room"]
+    validations:
+      required: true
+  - type: input
+    id: hint
+    attributes:
+      label: Your first name (optional)
+      description: Only your first name — nothing else.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I understand this permanently deletes my account and its data.
+          required: true

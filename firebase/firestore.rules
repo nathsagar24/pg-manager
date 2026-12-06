@@ -65,7 +65,8 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/properties/$(pid)/rooms/$(request.resource.data.roomId));
         allow update: if isOwner(pid)
           || (signedIn() && resource.data.seekerUid == request.auth.uid && onlyChanges(['status']) && request.resource.data.status == 'CANCELLED');
-        allow delete: if isOwner(pid);
+        // The owner, or the person who made the request (e.g. when deleting their account).
+        allow delete: if isOwner(pid) || (signedIn() && resource.data.seekerUid == request.auth.uid);
       }
     }
 
@@ -73,7 +74,7 @@ service cloud.firestore {
     match /memberships/{email}/links/{rid} {
       allow read: if signedIn() && email == myEmail();
       allow create, update: if isOwner(request.resource.data.pid) && request.resource.data.rid == rid;
-      allow delete: if isOwner(resource.data.pid);
+      allow delete: if isOwner(resource.data.pid) || (signedIn() && email == myEmail());
     }
 
     match /users/{uid} {

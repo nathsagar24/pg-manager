@@ -134,6 +134,7 @@ fun HomeScreen() {
     var signedIn by remember { mutableStateOf(Cloud.user != null) }
     var busy by remember { mutableStateOf(false) }
     var signInError by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<String?>(null) }   // null | "ask" | progress text
     var refresh by remember { mutableIntStateOf(0) }
     var mine by remember { mutableStateOf<List<Property>?>(null) }
     var stays by remember { mutableStateOf<List<Cloud.Link>>(emptyList()) }
@@ -152,6 +153,26 @@ fun HomeScreen() {
         }
     }
 
+    deleting?.let { state ->
+        DeleteAccountDialog(
+            busy = state != "ask", status = state, ownsPGs = mine.orEmpty().map { it.name },
+            onDismiss = { if (state == "ask") deleting = null },
+            onConfirm = {
+                deleting = "Deleting…"
+                scope.launch {
+                    try {
+                        session.useLocal()
+                        Cloud.deleteAccount(ctx as Activity) { deleting = it }
+                        mine = null; stays = emptyList(); refs = emptyList(); signedIn = false
+                        ctx.toast("Your account and data have been deleted")
+                    } catch (e: Exception) {
+                        ctx.toast("Couldn't finish deleting: ${e.message}. Try again.")
+                    }
+                    deleting = null
+                }
+            },
+        )
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().background(Brand).statusBarsPadding().padding(horizontal = 24.dp, vertical = 28.dp)) {
             Column {
@@ -222,10 +243,45 @@ fun HomeScreen() {
                 HomeCard(Icons.Outlined.Search, "Find a room", "Browse PGs and hostels with free beds", Info, InfoSoft) { nav.go(Screen.Marketplace) }
                 HomeCard(Icons.Outlined.Add, if (mine!!.isEmpty()) "List your PG" else "Add another PG", "Manage admissions, rent and rooms", AmberInk, AmberSoft) { nav.go(Screen.CloudSetup) }
                 HomeCard(Icons.Outlined.Storefront, "Try the demo", "A sample PG on this phone, offline", AmberInk, AmberSoft) { startDemo(session, nav) }
-                TextButton(onClick = { refresh++ }) { Text("Refresh") }
+                Row {
+                    TextButton(onClick = { refresh++ }) { Text("Refresh") }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { deleting = "ask" }) { Text("Delete my account", color = MaterialTheme.colorScheme.error) }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun DeleteAccountDialog(busy: Boolean, status: String, ownsPGs: List<String>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    var typed by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete your account?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (busy) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("  $status", style = MaterialTheme.typography.bodyMedium)
+                    }
+                } else {
+                    Text("This permanently deletes your RentNest account, your booking requests and your sign-in.", style = MaterialTheme.typography.bodyMedium)
+                    if (ownsPGs.isNotEmpty()) Text(
+                        "It also deletes ${ownsPGs.joinToString()} and everything in it — rooms, residents, payments, complaints, documents and photos. Residents will lose access.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+                    )
+                    Text("If you stayed at a PG, its owner keeps their own record of your stay and payments.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Input(typed, { typed = it }, "Type DELETE to confirm")
+                }
+            }
+        },
+        confirmButton = {
+            if (!busy) TextButton(onClick = onConfirm, enabled = typed.trim().equals("DELETE", true)) { Text("Delete forever", color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { if (!busy) TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable
