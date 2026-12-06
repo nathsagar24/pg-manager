@@ -146,7 +146,8 @@ fun OwnerHome(data: AppData) {
             }
         },
         fab = {
-            when (tab) {
+            // Hidden during the guided tour so it can't cover a highlighted button.
+            if (!com.pgmanager.app.ui.tour.LocalTour.current.active) when (tab) {
                 0, 1 -> ExtendedFloatingActionButton(
                     onClick = { nav.go(Screen.Admission()) }, icon = { Icon(Icons.Outlined.PersonAdd, null) }, text = { Text("New admission") },
                     containerColor = Brand, contentColor = Color.White, modifier = Modifier.testTag("fab"),
