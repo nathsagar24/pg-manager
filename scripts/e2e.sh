@@ -14,7 +14,6 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 # Keep system pop-ups out of screenshots and the film: the emulator's launcher often hangs ("isn't responding") on CI.
 adb shell settings put global hide_error_dialogs 1
-adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 sleep 3
 
@@ -26,6 +25,10 @@ for t in fullLifecycle demoTour; do
 done
 
 echo "=== Filming the demo video ==="
+# The launcher is the app that hangs on CI; switch it off just for filming (turning it off earlier disturbs the tests).
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+sleep 3
 
 adb shell am instrument -w -r -e class "$PKG.DemoVideo" $RUNNER | tee "$OUT/demo-video.txt"
 mkdir -p "$OUT/clips"

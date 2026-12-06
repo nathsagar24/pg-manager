@@ -1,7 +1,9 @@
+import os, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import math, os
-FONT = '/home/claude/pg-manager/app/src/main/res/font/plus_jakarta.ttf'
-SHOTS = '/tmp/ci/e2e-out/shots'
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src', 'main', 'res', 'font', 'plus_jakarta.ttf')
+import sys
+SHOTS = sys.argv[1] if len(sys.argv) > 1 else '/tmp/ci/e2e-out/shots'
 SAGE = (61, 107, 90); SAGE_D = (44, 82, 68); SAND = (243, 239, 228); GOLD = (217, 185, 138); INK = (31, 42, 37); BG = (245, 246, 242)
 
 def font(size, weight=700):
@@ -54,7 +56,7 @@ shots = [
     ('43-demo-resident-dues.png', 'A clear ledger per resident', 'rent, late fees, deposits'),
     ('47-demo-issue-detail.png', 'Complaints, sorted', 'reply and track to resolution'),
     ('28-checkout-waived.png', 'Fair, quick checkouts', 'checklist & deposit refund'),
-    ('52-seeker-room-detail.png', 'List vacancies with photos', 'and take booking requests'),
+    ('44-demo-rooms.png', 'Rooms & vacancies at a glance', 'list free beds, take bookings'),
 ]
 os.makedirs('screenshots', exist_ok=True)
 for i, (f, l1, l2) in enumerate(shots, 1):
