@@ -30,7 +30,7 @@ import com.pgmanager.app.data.AppData
 import com.pgmanager.app.logic.Ops
 import com.pgmanager.app.ui.Nav
 import com.pgmanager.app.ui.Session
-import kotlinx.coroutines.delay
+import androidx.compose.runtime.withFrameNanos
 import java.time.LocalDate
 
 /** Who is "holding the phone" in a tour step. */
@@ -71,6 +71,8 @@ class Tour {
         private set
     /** What the current screen reports about itself (e.g. "adm:2" = admission step 3). */
     var at by mutableStateOf("")
+    /** Index of the last step whose screen has filled itself in. */
+    var filledIndex by mutableIntStateOf(-1)
     val steps: List<TourStep> = GuidedJourney.steps
     val step get() = steps[index]
     val isLast get() = index == steps.lastIndex
@@ -78,7 +80,7 @@ class Tour {
     fun start(c: TourCtx) {
         c.session.local.update { Ops.demo(LocalDate.now()) }   // always the same starting point
         c.session.useLocal()
-        at = ""; index = 0; active = true
+        at = ""; index = 0; filledIndex = -1; active = true
     }
 
     fun next() { if (index < steps.lastIndex) index++ }
@@ -107,7 +109,7 @@ fun Modifier.tourTarget(key: String): Modifier = composed {
     val tour = LocalTour.current
     val on = tour.isTarget(key)
     val req = remember { BringIntoViewRequester() }
-    LaunchedEffect(on) { if (on) { delay(350); runCatching { req.bringIntoView() } } }
+    LaunchedEffect(on) { if (on) { repeat(3) { withFrameNanos { } }; runCatching { req.bringIntoView() } } }
     val base = this.semantics { tourKey = key }.bringIntoViewRequester(req)
     if (!on) base else {
         val t = rememberInfiniteTransition(label = "pulse")
@@ -120,7 +122,13 @@ fun Modifier.tourTarget(key: String): Modifier = composed {
 @Composable
 fun TourFill(key: String, fill: () -> Unit) {
     val tour = LocalTour.current
-    LaunchedEffect(tour.active, tour.index) { if (tour.wantsFill(key)) { delay(400); fill() } }
+    LaunchedEffect(tour.active, tour.index) {
+        if (tour.wantsFill(key) && tour.filledIndex != tour.index) {
+            repeat(2) { withFrameNanos { } }   // let the screen settle first (frame-based, so tests can drive it)
+            fill()
+            tour.filledIndex = tour.index
+        }
+    }
 }
 
 /** Screens report where they are (e.g. which admission step), so the tour knows when to move on. */

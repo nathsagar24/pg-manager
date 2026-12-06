@@ -28,7 +28,11 @@ class TourDriver(private val rule: ComposeTestRule, private val readMs: Long = 0
             val i = tour.index
             val s = tour.step
             rule.waitForIdle()
-            if (s.fill != null) Thread.sleep(1200)        // let the screen fill itself in
+            if (s.fill != null) {                         // wait until the screen has filled itself in
+                try { rule.waitUntil(10000) { tour.filledIndex == i } }
+                catch (e: Throwable) { throw AssertionError("Step ${i + 1} \"${s.title}\": the screen didn't fill in '${s.fill}'", e) }
+                rule.waitForIdle()
+            }
             onStep(i, s)
             if (readMs > 0) Thread.sleep(readMs)
             if (tour.isLast) { rule.onNodeWithTag("tour:action").performClick(); rule.waitUntil(5000) { !tour.active }; break }
